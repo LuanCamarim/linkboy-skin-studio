@@ -68,8 +68,27 @@
     </select>
   </div>
 
+  <div class="box-editor">
+    <label>Fundo da Skin (Sem Distorção)</label>
+    <input type="file" id="bgInput" accept="image/*" onchange="loadBackground(event)">
+    <div class="grid-2" style="margin-top:6px;">
+      <div>
+        <label>Ajuste</label>
+        <select id="bgFit" onchange="applyBgFit()">
+          <option value="cover">Cobrir (Proporcional)</option>
+          <option value="contain">Conter (Inteira)</option>
+          <option value="stretch">Esticar (Livre)</option>
+        </select>
+      </div>
+      <div><label>Zoom Fundo (%)</label><input type="number" id="bgScale" value="100" step="5" onchange="updateBgTransform()"></div>
+    </div>
+    <div class="grid-2" style="margin-top:6px;">
+      <div><label>Fundo X</label><input type="number" id="bgX" value="0" onchange="updateBgTransform()"></div>
+      <div><label>Fundo Y</label><input type="number" id="bgY" value="0" onchange="updateBgTransform()"></div>
+    </div>
+  </div>
+
   <div class="grid-2">
-    <div><label>Fundo da Skin</label><input type="file" id="bgInput" accept="image/*" onchange="loadBackground(event)"></div>
     <div>
       <label>Simular Jogo na Tela</label>
       <div class="grid-2">
@@ -128,6 +147,45 @@ const ctx = canvas.getContext('2d');
 
 let targetW = 1080, targetH = 2400, scale = 0.35;
 let bgImage = null, gamePreviewImg = null, showMockGame = false;
+let bgTransform = { mode: "cover", x: 0, y: 0, w: 1080, h: 2400, scale: 1 };
+
+function applyBgFit() {
+  if (!bgImage) return;
+  const mode = document.getElementById("bgFit").value;
+  bgTransform.mode = mode;
+  if (mode === "stretch") {
+    bgTransform.x = 0; bgTransform.y = 0; bgTransform.w = targetW; bgTransform.h = targetH;
+    bgTransform.scale = 1;
+  } else {
+    const ratioImg = bgImage.width / bgImage.height;
+    const ratioTarget = targetW / targetH;
+    let w, h;
+    if ((mode === "cover" && ratioImg > ratioTarget) || (mode === "contain" && ratioImg < ratioTarget)) {
+      h = targetH; w = Math.round(h * ratioImg);
+    } else {
+      w = targetW; h = Math.round(w / ratioImg);
+    }
+    bgTransform.w = w; bgTransform.h = h;
+    bgTransform.x = Math.round((targetW - w) / 2);
+    bgTransform.y = Math.round((targetH - h) / 2);
+    bgTransform.scale = Math.round((w / bgImage.width) * 100) / 100;
+  }
+  document.getElementById("bgX").value = bgTransform.x;
+  document.getElementById("bgY").value = bgTransform.y;
+  document.getElementById("bgScale").value = Math.round(bgTransform.scale * 100);
+  draw();
+}
+
+function updateBgTransform() {
+  if (!bgImage) return;
+  bgTransform.x = Math.round(Number(document.getElementById("bgX").value));
+  bgTransform.y = Math.round(Number(document.getElementById("bgY").value));
+  const pct = Math.max(5, Number(document.getElementById("bgScale").value)) / 100;
+  bgTransform.scale = pct;
+  bgTransform.w = Math.round(bgImage.width * pct);
+  bgTransform.h = Math.round(bgImage.height * pct);
+  draw();
+}
 let loadedZip = null, loadedInfo = null, activeGuides = [], historyStack = [];
 
 let elements = [
@@ -191,7 +249,7 @@ function changeResolution(initial = false) {
     });
   }
   targetW = newW; targetH = newH;
-  selectElement(selectedIdx); fitZoom();
+  applyBgFit(); selectElement(selectedIdx); fitZoom();
 }
 
 function fitZoom() {
@@ -211,7 +269,7 @@ function loadBackground(e) {
   const file = e.target.files[0];
   if (!file) return;
   const img = new Image();
-  img.onload = () => { bgImage = img; draw(); };
+  img.onload = () => { bgImage = img; applyBgFit(); };
   img.src = URL.createObjectURL(file);
 }
 
@@ -285,7 +343,7 @@ async function loadSelectedZipLayout() {
     if (bgEntry) {
       const blob = await bgEntry.async('blob');
       const img = new Image();
-      img.onload = () => { bgImage = img; fitZoom(); };
+      img.onload = () => { bgImage = img; applyBgFit(); fitZoom(); };
       img.src = URL.createObjectURL(blob);
     }
   }
@@ -363,8 +421,10 @@ function addControlPrompt() {
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (bgImage) ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
-  else { ctx.fillStyle = '#222'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (bgImage) {
+    ctx.drawImage(bgImage, bgTransform.x * scale, bgTransform.y * scale, bgTransform.w * scale, bgTransform.h * scale);
+  }
 
   if (showMockGame) {
     const cur = elements[selectedIdx];
@@ -509,8 +569,8 @@ async function exportZip() {
 
   const offCanvas = document.createElement('canvas'); offCanvas.width = targetW; offCanvas.height = targetH;
   const offCtx = offCanvas.getContext('2d');
-  if (bgImage) offCtx.drawImage(bgImage, 0, 0, targetW, targetH);
-  else { offCtx.fillStyle = '#000000'; offCtx.fillRect(0, 0, targetW, targetH); }
+  offCtx.fillStyle = '#000000'; offCtx.fillRect(0, 0, targetW, targetH);
+  if (bgImage) offCtx.drawImage(bgImage, bgTransform.x, bgTransform.y, bgTransform.w, bgTransform.h);
 
   const bgBlob = await new Promise(res => offCanvas.toBlob(res, 'image/png'));
   zip.file(`background-${targetW}x${targetH}.png`, bgBlob);
