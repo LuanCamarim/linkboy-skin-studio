@@ -20,7 +20,7 @@
     .no-thumb { width: 100%; aspect-ratio: 16 / 9; background: #161616; display: flex; align-items: center; justify-content: center; color: #555; font-size: 0.85rem; border-bottom: 1px solid #2a2a2a; }
     .card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
     .card-title { margin: 0; font-size: 1.1rem; color: #fff; text-transform: capitalize; }
-    .card-meta { font-size: 0.8rem; color: #888; margin-top: 4px; }
+    .card-meta { font-size: 0.8rem; color: #888; margin-top: 4px; word-break: break-all; }
     .btn-download { display: block; text-align: center; padding: 10px; background: #2e7d32; color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 0.9rem; transition: 0.2s; }
     .btn-download:hover { background: #388e3c; }
     .status { text-align: center; padding: 40px; color: #888; background: #1a1a1a; border-radius: 12px; border: 1px dashed #333; }
@@ -120,7 +120,7 @@ function renderCards(list) {
           <h3 class="card-title">${displayName}</h3>
           <div class="card-meta">Arquivo: ${skin.skinFile.filename}</div>
         </div>
-        <a href="${skin.skinFile.url}" download="${skin.skinFile.filename}" class="btn-download">Baixar ${skin.skinFile.filename}</a>
+        <a href="${skin.skinFile.url}" download="${skin.skinFile.filename}" class="btn-download">Baixar .LBSKIN</a>
       </div>
     `;
     container.appendChild(card);
