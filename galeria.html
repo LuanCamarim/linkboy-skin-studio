@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Galeria da Comunidade - Linkboy Skin Studio</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #121212; color: #f0f0f0; padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .nav { display: flex; gap: 8px; margin-bottom: 24px; padding-bottom: 14px; border-bottom: 1px solid #333; flex-wrap: wrap; }
+    .nav a { padding: 8px 16px; background: #2a2a2a; color: #ccc; text-decoration: none; border-radius: 6px; font-size: 0.88rem; font-weight: bold; }
+    .nav a.active { background: #0066cc; color: #fff; }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.6rem; color: #4da6ff; }
+    .search-box { padding: 10px 14px; border-radius: 8px; border: 1px solid #444; background: #1e1e1e; color: #fff; width: 280px; font-size: 0.9rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+    .card { background: #1e1e1e; border: 1px solid #333; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.2s; }
+    .card:hover { transform: translateY(-3px); border-color: #4da6ff; }
+    .thumb { width: 100%; aspect-ratio: 16 / 9; background: #0a0a0a; object-fit: cover; display: block; border-bottom: 1px solid #2a2a2a; }
+    .no-thumb { width: 100%; aspect-ratio: 16 / 9; background: #161616; display: flex; align-items: center; justify-content: center; color: #555; font-size: 0.85rem; border-bottom: 1px solid #2a2a2a; }
+    .card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .card-title { margin: 0; font-size: 1.1rem; color: #fff; text-transform: capitalize; }
+    .card-meta { font-size: 0.8rem; color: #888; margin-top: 4px; }
+    .btn-download { display: block; text-align: center; padding: 10px; background: #2e7d32; color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 0.9rem; transition: 0.2s; }
+    .btn-download:hover { background: #388e3c; }
+    .status { text-align: center; padding: 40px; color: #888; background: #1a1a1a; border-radius: 12px; border: 1px dashed #333; }
+    .cta-box { margin-top: 32px; padding: 18px; background: #1a222d; border: 1px solid #2b4263; border-radius: 10px; font-size: 0.9rem; color: #b8d4ff; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="nav">
+    <a href="index.html">Editor Visual</a>
+    <a href="mesclador.html">Mesclar LBSKIN</a>
+    <a href="galeria.html" class="active">Galeria da Comunidade</a>
+  </div>
+
+  <div class="header">
+    <div>
+      <h1>Galeria de Skins da Comunidade</h1>
+      <p style="margin: 4px 0 0 0; color: #999; font-size: 0.9rem;">Baixe pacotes prontos (.lbskin) criados pelos colaboradores do projeto.</p>
+    </div>
+    <input type="text" id="searchInput" class="search-box" placeholder="Buscar skin..." onkeyup="filterSkins()">
+  </div>
+
+  <div id="galleryContainer" class="status">Carregando skins do repositório...</div>
+
+  <div class="cta-box">
+    <strong>Quer publicar sua skin aqui?</strong> Crie uma pasta dentro de <code>/skins/nome-da-sua-skin/</code> no repositório do GitHub contendo o arquivo <code>.lbskin</code> e a <strong>Imagem de Referência 16:9</strong> gerada no Mesclador, e abra um Pull Request!
+  </div>
+</div>
+
+<script>
+const OWNER = 'LuanCamarim';
+const REPO = 'linkboy-skin-studio';
+const BRANCH = 'main';
+let allSkins = [];
+
+async function loadCommunitySkins() {
+  const container = document.getElementById('galleryContainer');
+  try {
+    const apiUrl = `https://github.com{OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+    const res = await fetch(apiUrl);
+    if (!res.ok) throw new Error('Não foi possível consultar a API do GitHub.');
+    const data = await res.json();
+
+    // Agrupa arquivos por subpasta dentro de skins/
+    const folders = {};
+    (data.tree || []).forEach(item => {
+      if (item.type === 'blob' && item.path.startsWith('skins/')) {
+        const parts = item.path.split('/');
+        if (parts.length >= 3) {
+          const folderName = parts[1];
+          if (!folders[folderName]) folders[folderName] = { name: folderName, skinFile: null, imgFile: null };
+          
+          const lower = item.path.toLowerCase();
+          const rawUrl = `https://githubusercontent.com{OWNER}/${REPO}/${BRANCH}/${encodeURI(item.path)}`;
+          
+          if (lower.endsWith('.lbskin') || lower.endsWith('.zip')) {
+            folders[folderName].skinFile = { url: rawUrl, filename: parts[parts.length - 1] };
+          } else if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.webp')) {
+            folders[folderName].imgFile = rawUrl;
+          }
+        }
+      }
+    });
+
+    allSkins = Object.values(folders).filter(f => f.skinFile);
+    renderCards(allSkins);
+  } catch (err) {
+    container.innerHTML = `Erro ao carregar galeria: ${err.message}`;
+  }
+}
+
+function renderCards(list) {
+  const container = document.getElementById('galleryContainer');
+  if (!list.length) {
+    container.className = 'status';
+    container.innerHTML = 'Nenhuma skin publicada na pasta <code>/skins</code> ainda.<br><small>Adicione uma pasta com um arquivo .lbskin e uma imagem .png para aparecer aqui automaticamente!</small>';
+    return;
+  }
+
+  container.className = 'grid';
+  container.innerHTML = '';
+
+  list.forEach(skin => {
+    const displayName = skin.name.replace(/[-_]/g, ' ');
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const mediaHtml = skin.imgFile
+      ? `<img src="${skin.imgFile}" alt="${displayName}" class="thumb" loading="lazy">`
+      : `<div class="no-thumb">Sem imagem de referência 16:9</div>`;
+
+    card.innerHTML = `
+      ${mediaHtml}
+      <div class="card-body">
+        <div>
+          <h3 class="card-title">${displayName}</h3>
+          <div class="card-meta">Arquivo: ${skin.skinFile.filename}</div>
+        </div>
+        <a href="${skin.skinFile.url}" download="${skin.skinFile.filename}" class="btn-download">Baixar ${skin.skinFile.filename}</a>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function filterSkins() {
+  const term = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = allSkins.filter(s => s.name.toLowerCase().includes(term) || s.skinFile.filename.toLowerCase().includes(term));
+  renderCards(filtered);
+}
+
+loadCommunitySkins();
+</script>
+</body>
+</html>
