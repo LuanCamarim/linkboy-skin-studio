@@ -60,7 +60,7 @@ let allSkins = [];
 async function loadCommunitySkins() {
   const container = document.getElementById('galleryContainer');
   try {
-    const apiUrl = `https://https://github.com/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+    const apiUrl = `https://api.github.com/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
     const res = await fetch(apiUrl);
     if (!res.ok) throw new Error('Não foi possível consultar a API do GitHub.');
     const data = await res.json();
@@ -75,7 +75,7 @@ async function loadCommunitySkins() {
           if (!folders[folderName]) folders[folderName] = { name: folderName, skinFile: null, imgFile: null };
           
           const lower = item.path.toLowerCase();
-          const rawUrl = `https://https://githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${encodeURI(item.path)}`;
+          const rawUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${encodeURI(item.path)}`;
           
           if (lower.endsWith('.lbskin') || lower.endsWith('.zip')) {
             folders[folderName].skinFile = { url: rawUrl, filename: parts[parts.length - 1] };
