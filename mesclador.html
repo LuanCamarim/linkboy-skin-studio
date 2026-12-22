@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Mesclador de Skins Multi-Resolução - Linkboy</title>
+  <script src="jszip.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #121212; color: #f0f0f0; max-width: 850px; margin: 30px auto; padding: 20px; }
+    .card { background: #1e1e1e; padding: 24px; border-radius: 12px; border: 1px solid #333; }
+    h1 { margin-top: 0; font-size: 1.4rem; color: #4da6ff; }
+    label { display: block; margin-top: 14px; font-weight: 600; font-size: 0.9rem; color: #ccc; }
+    input, button { width: 100%; padding: 10px; margin-top: 6px; border-radius: 6px; border: 1px solid #444; background: #2a2a2a; color: #fff; box-sizing: border-box; }
+    button { background: #0066cc; border: none; font-weight: bold; cursor: pointer; margin-top: 20px; font-size: 1rem; }
+    button:hover { background: #0052a3; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #previewGrid { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; justify-content: center; }
+    .preview-item { background: #151515; border: 1px solid #383838; border-radius: 8px; padding: 10px; text-align: center; }
+    .preview-item span { display: block; font-size: 0.82rem; color: #ffcc00; font-weight: bold; margin-bottom: 8px; }
+    .preview-item small { display: block; font-size: 0.72rem; color: #888; margin-top: 4px; }
+    .preview-item canvas { border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.6); max-height: 240px; width: auto; }
+    #log { margin-top: 18px; padding: 12px; background: #000; border-radius: 6px; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; color: #00ff88; min-height: 60px; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div style="display:flex; gap:8px; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid #333;">
+    <a href="index.html" style="padding:8px 14px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.85rem; font-weight:bold;">← Voltar ao Editor Visual</a>
+    <a href="mesclador.html" style="padding:8px 14px; background:#0066cc; color:#fff; text-decoration:none; border-radius:6px; font-size:0.85rem; font-weight:bold;">Mesclar ZIPs</a>
+  </div>
+
+  <h1>Mesclador de Pacotes (.LBSKIN / .ZIP) - Linkboy</h1>
+  <p style="font-size:0.9rem; color:#aaa;">Selecione 2 ou mais arquivos de skins para visualizar os layouts e unir em um único pacote.</p>
+
+  <div class="grid-2">
+    <div><label>Nome Final da Skin</label><input type="text" id="finalName" value="Minha Skin Completa"></div>
+    <div><label>Autor</label><input type="text" id="finalAuthor" value="Criador"></div>
+  </div>
+
+  <label>Selecione os arquivos .LBSKIN / .ZIP das skins:</label>
+  <input type="file" id="zipFiles" accept=".lbskin,.zip" multiple onchange="renderPreviews()">
+
+  <div id="previewGrid"></div>
+  <button type="button" id="btnRefSheet" style="display:none; background:#2e7d32; margin-top:12px;" onclick="downloadReferenceSheet()">Baixar Imagem de Referência 16:9 (1920x1080)</button>
+
+  <button onclick="mergeZips()">Juntar Tudo e Baixar Pacote Único (.LBSKIN)</button>
+  <div id="log">Aguardando arquivos...</div>
+</div>
+
+<script>
+const logEl = document.getElementById('log');
+function log(msg) { logEl.textContent += '\n' + msg; }
+
+let loadedBgImages = [];
+
+async function renderPreviews() {
+  const files = document.getElementById('zipFiles').files;
+  const grid = document.getElementById('previewGrid');
+  const btnRef = document.getElementById('btnRefSheet');
+  grid.innerHTML = '';
+  loadedBgImages = [];
+  btnRef.style.display = 'none';
+  if (!files.length) return;
+
+  for (const file of files) {
+    try {
+      const zip = await JSZip.loadAsync(file);
+      const infoEntry = zip.file(/info\.json$/i)[0];
+      if (!infoEntry) continue;
+      const info = JSON.parse(await infoEntry.async('string'));
+
+      for (const meta of (info.layouts || [])) {
+        const layoutEntry = zip.file(new RegExp(meta.file + '$', 'i'))[0];
+        if (!layoutEntry) continue;
+        const layout = JSON.parse(await layoutEntry.async('string'));
+
+        const card = document.createElement('div');
+        card.className = 'preview-item';
+        card.innerHTML = `<span>${meta.width} x ${meta.height}</span>`;
+
+        const canvas = document.createElement('canvas');
+        const scale = 240 / Math.max(meta.width, meta.height);
+        canvas.width = Math.round(meta.width * scale);
+        canvas.height = Math.round(meta.height * scale);
+        const ctx = canvas.getContext('2d');
+
+        // Fundo
+        if (layout.overlays && layout.overlays.length > 0) {
+          const bgEntry = zip.file(new RegExp(layout.overlays[0].file + '$', 'i'))[0];
+          if (bgEntry) {
+            const blob = await bgEntry.async('blob');
+            const img = await new Promise(res => {
+              const i = new Image();
+              i.onload = () => res(i);
+              i.src = URL.createObjectURL(blob);
+            });
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            loadedBgImages.push({ img, width: meta.width, height: meta.height });
+          }
+        } else {
+          ctx.fillStyle = '#222';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Desenha telas e controles
+        const drawBox = (box, color) => {
+          if (!box) return;
+          ctx.fillStyle = color + '44';
+          ctx.fillRect(box.x * scale, box.y * scale, box.width * scale, box.height * scale);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(box.x * scale, box.y * scale, box.width * scale, box.height * scale);
+        };
+
+        drawBox(layout.gbcScreen, '#00ccff');
+        drawBox(layout.gbaScreen, '#00ff88');
+        (layout.controls || []).forEach(c => drawBox(c.frame, '#ffaa00'));
+
+        card.appendChild(canvas);
+        const sub = document.createElement('small');
+        sub.textContent = file.name;
+        card.appendChild(sub);
+
+        grid.appendChild(card);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  if (loadedBgImages.length > 0) {
+    document.getElementById('btnRefSheet').style.display = 'block';
+  }
+}
+
+function downloadReferenceSheet() {
+  if (!loadedBgImages.length) return;
+
+  const sheetW = 1920;
+  const sheetH = 1080;
+  const pad = 40;
+  const gap = 30;
+  const labelH = 32;
+  const count = loadedBgImages.length;
+
+  // Encontra a grade (colunas x linhas) que maximiza o tamanho das imagens dentro de 1920x1080
+  let bestLayout = null;
+  for (let cols = 1; cols <= count; cols++) {
+    const rows = Math.ceil(count / cols);
+    const cellW = (sheetW - pad * 2 - gap * (cols - 1)) / cols;
+    const cellH = (sheetH - pad * 2 - gap * (rows - 1)) / rows - labelH;
+    if (cellH <= 0) continue;
+
+    let minScale = Infinity;
+    loadedBgImages.forEach(it => {
+      const s = Math.min(cellW / it.width, cellH / it.height);
+      if (s < minScale) minScale = s;
+    });
+
+    if (!bestLayout || minScale > bestLayout.scale) {
+      bestLayout = { cols, rows, cellW, cellH, scale: minScale };
+    }
+  }
+
+  const sheet = document.createElement('canvas');
+  sheet.width = sheetW;
+  sheet.height = sheetH;
+  const ctx = sheet.getContext('2d');
+
+  ctx.fillStyle = '#121212';
+  ctx.fillRect(0, 0, sheetW, sheetH);
+
+  const { cols, rows, cellW, cellH } = bestLayout;
+  const totalGridH = rows * (cellH + labelH) + (rows - 1) * gap;
+  const startY = (sheetH - totalGridH) / 2;
+
+  loadedBgImages.forEach((it, idx) => {
+    const r = Math.floor(idx / cols);
+    const c = idx % cols;
+
+    // Centraliza a última linha caso tenha menos itens que o número de colunas
+    const itemsInThisRow = (r === rows - 1) ? (count - r * cols) : cols;
+    const rowWidth = itemsInThisRow * cellW + (itemsInThisRow - 1) * gap;
+    const rowStartX = (sheetW - rowWidth) / 2;
+
+    const boxX = rowStartX + c * (cellW + gap);
+    const boxY = startY + r * (cellH + labelH + gap);
+
+    const drawScale = Math.min(cellW / it.width, cellH / it.height);
+    const drawW = Math.round(it.width * drawScale);
+    const drawH = Math.round(it.height * drawScale);
+    const drawX = Math.round(boxX + (cellW - drawW) / 2);
+    const drawY = Math.round(boxY + (cellH - drawH) / 2);
+
+    ctx.drawImage(it.img, drawX, drawY, drawW, drawH);
+
+    ctx.fillStyle = '#cccccc';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${it.width}x${it.height}`, drawX + drawW / 2, drawY + drawH + 24);
+  });
+
+  const name = document.getElementById('finalName').value.trim().toLowerCase().replace(/[^a-z0-9]/g, '_') || 'skin';
+  const a = document.createElement('a');
+  a.href = sheet.toDataURL('image/png');
+  a.download = `${name}_referencia_16x9.png`;
+  a.click();
+}
+
+async function mergeZips() {
+  const files = document.getElementById('zipFiles').files;
+  if (files.length < 2) return alert('Selecione pelo menos 2 arquivos para juntar!');
+
+  logEl.textContent = 'Lendo pacotes...';
+  const name = document.getElementById('finalName').value.trim() || 'Skin Multi';
+  const author = document.getElementById('finalAuthor').value.trim() || 'User';
+  const safeId = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+
+  const outZip = new JSZip();
+  const mergedLayouts = [];
+  const addedResolutions = new Set();
+
+  try {
+    for (const file of files) {
+      log(`\nProcessando: ${file.name}`);
+      const zip = await JSZip.loadAsync(file);
+      const infoEntry = zip.file(/info\.json$/i)[0];
+      if (!infoEntry) { log(`  [Aviso] info.json ausente em ${file.name}, pulando.`); continue; }
+
+      const info = JSON.parse(await infoEntry.async('string'));
+
+      for (const layoutMeta of (info.layouts || [])) {
+        const resKey = `${layoutMeta.width}x${layoutMeta.height}`;
+        if (addedResolutions.has(resKey)) {
+          log(`  [Aviso] Resolução ${resKey} duplicada ignorada.`);
+          continue;
+        }
+
+        const layoutEntry = zip.file(new RegExp(layoutMeta.file + '$', 'i'))[0];
+        if (!layoutEntry) continue;
+
+        const layoutData = JSON.parse(await layoutEntry.async('string'));
+        const newLayoutFile = `layout-${resKey}.json`;
+        const newBgFile = `background-${resKey}.png`;
+
+        if (layoutData.overlays && layoutData.overlays.length > 0) {
+          const oldBgName = layoutData.overlays[0].file;
+          const bgEntry = zip.file(new RegExp(oldBgName + '$', 'i'))[0];
+          if (bgEntry) {
+            const bgBlob = await bgEntry.async('blob');
+            outZip.file(newBgFile, bgBlob);
+            layoutData.overlays[0].file = newBgFile;
+          }
+        }
+
+        outZip.file(newLayoutFile, JSON.stringify(layoutData, null, 2));
+        mergedLayouts.push({ width: layoutMeta.width, height: layoutMeta.height, file: newLayoutFile });
+        addedResolutions.add(resKey);
+        log(`  + Adicionado layout ${resKey}`);
+      }
+    }
+
+    if (mergedLayouts.length === 0) throw new Error('Nenhum layout válido encontrado.');
+
+    const finalInfo = {
+      id: `linkboy.skins.${safeId}`,
+      name: name,
+      author: author,
+      layouts: mergedLayouts
+    };
+
+    outZip.file('info.json', JSON.stringify(finalInfo, null, 2));
+    log('\nGerando pacote unificado...');
+
+    const content = await outZip.generateAsync({ type: 'blob', compression: 'STORE', platform: 'UNIX' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(content);
+    a.download = `${safeId}_pacote_completo.lbskin`;
+    a.click();
+    log(`Sucesso! ${mergedLayouts.length} resoluções unidas.`);
+  } catch (err) {
+    log('ERRO: ' + err.message);
+  }
+}
+</script>
+</body>
+</html>

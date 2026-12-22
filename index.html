@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Linkboy Skin Studio - Editor Visual</title>
+  <script src="jszip.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; display: flex; height: 100vh; background: #121212; color: #f0f0f0; overflow: hidden; }
+    #sidebar { width: 360px; background: #1e1e1e; border-right: 1px solid #333; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    h2 { margin: 0; font-size: 1.15rem; color: #4da6ff; }
+    label { font-size: 0.78rem; color: #aaa; font-weight: bold; display: block; margin-bottom: 3px; }
+    input, select, button { width: 100%; padding: 7px; border-radius: 6px; border: 1px solid #444; background: #2a2a2a; color: #fff; font-size: 0.86rem; }
+    button { background: #0066cc; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    button:hover { background: #0052a3; }
+    button.secondary { background: #333; }
+    button.secondary:hover { background: #444; }
+    button.danger { background: #8b1e1e; }
+    button.danger:hover { background: #a82424; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; }
+    .box-editor { background: #252525; padding: 10px; border-radius: 8px; border: 1px solid #383838; }
+    .box-editor h3 { margin: 0 0 8px 0; font-size: 0.9rem; color: #ffcc00; }
+    #workspace { flex: 1; display: flex; align-items: center; justify-content: center; background: #0a0a0a; position: relative; overflow: auto; padding: 20px; }
+    canvas { background: #1a1a1a; box-shadow: 0 0 30px rgba(0,0,0,0.8); cursor: crosshair; }
+    .hint { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); padding: 6px 14px; border-radius: 20px; font-size: 0.76rem; color: #ccc; pointer-events: none; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div style="display:flex; gap:6px; margin-bottom:6px; padding-bottom:10px; border-bottom:1px solid #333;">
+    <a href="index.html" style="flex:1; text-align:center; padding:6px; background:#0066cc; color:#fff; text-decoration:none; border-radius:6px; font-size:0.82rem; font-weight:bold;">Editor Visual</a>
+    <a href="mesclador.html" style="flex:1; text-align:center; padding:6px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.82rem; font-weight:bold;">Mesclar LBSKIN</a>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h2>Linkboy Skin Studio</h2>
+    <button type="button" class="secondary" style="width:auto; padding:5px 10px; font-size:0.78rem;" onclick="undo()" title="Atalho: Ctrl+Z">↩ Desfazer</button>
+  </div>
+
+  <div class="box-editor">
+    <label>1. Abrir Skin Pronta (.LBSKIN / .ZIP)</label>
+    <input type="file" id="zipInput" accept=".lbskin,.zip" onchange="importLinkboyZip(event)">
+    <div id="zipLayoutsBox" style="display:none; margin-top:8px;">
+      <label>Layout dentro do arquivo:</label>
+      <select id="zipLayoutSelect" onchange="loadSelectedZipLayout()"></select>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div><label>Nome da Skin</label><input type="text" id="skinName" value="Minha Skin"></div>
+    <div><label>Autor</label><input type="text" id="skinAuthor" value="Criador"></div>
+  </div>
+
+  <div>
+    <label>Resolução de Saída</label>
+    <select id="resolution" onchange="changeResolution()">
+      <option value="1080x2400">1080 x 2400 (Retrato 20:9)</option>
+      <option value="2400x1080">2400 x 1080 (Paisagem 20:9)</option>
+      <option value="1080x1920">1080 x 1920 (Retrato 16:9)</option>
+      <option value="1920x1080">1920 x 1080 (Paisagem 16:9)</option>
+      <option value="1200x1920">1200 x 1920 (Tablet Retrato)</option>
+      <option value="1920x1200">1920 x 1200 (Tablet Paisagem)</option>
+      <option value="720x1280">720 x 1280 (HD Retrato 16:9)</option>
+      <option value="1280x720">1280 x 720 (HD Paisagem 16:9)</option>
+    </select>
+  </div>
+
+  <div class="grid-2">
+    <div><label>Fundo da Skin</label><input type="file" id="bgInput" accept="image/*" onchange="loadBackground(event)"></div>
+    <div>
+      <label>Simular Jogo na Tela</label>
+      <div class="grid-2">
+        <button type="button" class="secondary" onclick="toggleMockGame()" id="btnMock">Ativar</button>
+        <button type="button" class="secondary" onclick="document.getElementById('gameImgInput').click()">Print</button>
+      </div>
+      <input type="file" id="gameImgInput" accept="image/*" style="display:none" onchange="loadGamePreview(event)">
+    </div>
+  </div>
+
+  <div>
+    <label>Zoom (<span id="zoomLabel">100%</span>) & Guia Magnética</label>
+    <div class="grid-3">
+      <button type="button" class="secondary" onclick="setZoom(scale - 0.1)">-</button>
+      <button type="button" class="secondary" onclick="setZoom(scale + 0.1)">+</button>
+      <button type="button" class="secondary" onclick="fitZoom()">Ajustar</button>
+    </div>
+  </div>
+
+  <div>
+    <label>Elemento Selecionado</label>
+    <div class="grid-2">
+      <select id="elementSelector" onchange="selectFromDropdown()"></select>
+      <button type="button" class="secondary" onclick="addControlPrompt()">+ Botão</button>
+    </div>
+  </div>
+
+  <div class="box-editor" id="inspector">
+    <h3 id="selectedTitle">Editando: Tela GBA</h3>
+    <div class="grid-2">
+      <div><label>X</label><input type="number" id="propX" onchange="saveHistory(); updateFromInputs()"></div>
+      <div><label>Y</label><input type="number" id="propY" onchange="saveHistory(); updateFromInputs()"></div>
+      <div><label>Largura (W)</label><input type="number" id="propW" onchange="saveHistory(); updateFromInputs()"></div>
+      <div><label>Altura (H)</label><input type="number" id="propH" onchange="saveHistory(); updateFromInputs()"></div>
+    </div>
+    <div class="grid-2" style="margin-top:8px;">
+      <button type="button" class="secondary" onclick="alignCenter('H')">Centro Horiz. (X)</button>
+      <button type="button" class="secondary" onclick="alignCenter('V')">Centro Vert. (Y)</button>
+    </div>
+    <div class="grid-2" style="margin-top:6px;">
+      <button type="button" class="secondary" onclick="syncScreens()">GBC ↔ GBA</button>
+      <button type="button" class="danger" onclick="deleteSelected()">Remover</button>
+    </div>
+  </div>
+
+  <button type="button" onclick="exportZip()">Exportar Skin (.LBSKIN)</button>
+</div>
+
+<div id="workspace">
+  <canvas id="canvas"></canvas>
+  <div class="hint">Setas = 1px (Shift = 10px) • Ctrl+Z = Desfazer • Delete = Remover • Ctrl+Scroll = Zoom</div>
+</div>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let targetW = 1080, targetH = 2400, scale = 0.35;
+let bgImage = null, gamePreviewImg = null, showMockGame = false;
+let loadedZip = null, loadedInfo = null, activeGuides = [], historyStack = [];
+
+let elements = [
+  { id: 'gbaScreen', label: 'Tela GBA', type: 'screen', x: 90, y: 250, width: 900, height: 600, color: '#00ff88' },
+  { id: 'gbcScreen', label: 'Tela GBC', type: 'screen', x: 90, y: 150, width: 900, height: 810, color: '#00ccff' },
+  { id: 'dpad', label: 'D-Pad', type: 'dpad', x: 50, y: 1450, width: 400, height: 400, color: '#ff5555' },
+  { id: 'A', label: 'Botão A', type: 'button', x: 800, y: 1500, width: 180, height: 180, color: '#ffaa00' },
+  { id: 'B', label: 'Botão B', type: 'button', x: 610, y: 1590, width: 180, height: 180, color: '#ffaa00' },
+  { id: 'L', label: 'Botão L', type: 'button', x: 0, y: 1100, width: 260, height: 130, color: '#aa66ff' },
+  { id: 'R', label: 'Botão R', type: 'button', x: 820, y: 1100, width: 260, height: 130, color: '#aa66ff' },
+  { id: 'Select', label: 'Select', type: 'button', x: 350, y: 2150, width: 130, height: 100, color: '#888888' },
+  { id: 'Start', label: 'Start', type: 'button', x: 600, y: 2150, width: 130, height: 100, color: '#888888' },
+  { id: 'FastForward', label: 'FastForward', type: 'button', x: 100, y: 2150, width: 120, height: 100, color: '#44aaff' },
+  { id: 'Menu', label: 'Menu', type: 'button', x: 860, y: 2150, width: 120, height: 100, color: '#44aaff' }
+];
+
+let selectedIdx = 0, isDragging = false, isResizing = false, dragOffsetX = 0, dragOffsetY = 0;
+
+function saveHistory() {
+  historyStack.push(JSON.stringify(elements));
+  if (historyStack.length > 30) historyStack.shift();
+}
+
+function undo() {
+  if (!historyStack.length) return;
+  elements = JSON.parse(historyStack.pop());
+  if (selectedIdx >= elements.length) selectedIdx = Math.max(0, elements.length - 1);
+  populateDropdown();
+  selectElement(selectedIdx);
+}
+
+function init() { populateDropdown(); changeResolution(true); selectElement(0); }
+
+function populateDropdown() {
+  const sel = document.getElementById('elementSelector');
+  sel.innerHTML = '';
+  elements.forEach((el, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx; opt.textContent = el.label; sel.appendChild(opt);
+  });
+}
+
+function changeResolution(initial = false) {
+  const [newW, newH] = document.getElementById('resolution').value.split('x').map(Number);
+  if (!initial) {
+    saveHistory();
+    const scaleX = newW / targetW, scaleY = newH / targetH, minScale = Math.sqrt(scaleX * scaleY);
+    elements.forEach(el => {
+      el.x = Math.round(el.x * scaleX);
+      el.y = Math.round(el.y * scaleY);
+      if (el.id === 'gbaScreen' || el.id === 'gbcScreen') {
+        const ratio = el.id === 'gbaScreen' ? (3 / 2) : (10 / 9);
+        el.width = Math.round(el.width * minScale);
+        el.height = Math.round(el.width / ratio);
+      } else {
+        el.width = Math.round(el.width * minScale);
+        el.height = Math.round(el.height * minScale);
+      }
+      el.x = Math.max(0, Math.min(newW - el.width, el.x));
+      el.y = Math.max(0, Math.min(newH - el.height, el.y));
+    });
+  }
+  targetW = newW; targetH = newH;
+  selectElement(selectedIdx); fitZoom();
+}
+
+function fitZoom() {
+  const maxH = window.innerHeight - 80, maxW = window.innerWidth - 410;
+  setZoom(Math.min(maxW / targetW, maxH / targetH));
+}
+
+function setZoom(newScale) {
+  scale = Math.max(0.1, Math.min(3.0, newScale));
+  canvas.width = Math.round(targetW * scale);
+  canvas.height = Math.round(targetH * scale);
+  document.getElementById('zoomLabel').textContent = Math.round(scale * 100) + '%';
+  draw();
+}
+
+function loadBackground(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => { bgImage = img; draw(); };
+  img.src = URL.createObjectURL(file);
+}
+
+function toggleMockGame() {
+  showMockGame = !showMockGame;
+  document.getElementById('btnMock').textContent = showMockGame ? 'Ocultar' : 'Ativar';
+  draw();
+}
+
+function loadGamePreview(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    gamePreviewImg = img; showMockGame = true;
+    document.getElementById('btnMock').textContent = 'Ocultar';
+    draw();
+  };
+  img.src = URL.createObjectURL(file);
+}
+
+async function importLinkboyZip(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    loadedZip = await JSZip.loadAsync(file);
+    const infoEntry = loadedZip.file(/info\.json$/i)[0];
+    if (!infoEntry) return alert('Arquivo info.json não encontrado.');
+    loadedInfo = JSON.parse(await infoEntry.async('string'));
+    document.getElementById('skinName').value = loadedInfo.name || 'Skin Editada';
+    document.getElementById('skinAuthor').value = loadedInfo.author || 'Autor';
+    const layoutSel = document.getElementById('zipLayoutSelect');
+    layoutSel.innerHTML = '';
+    (loadedInfo.layouts || []).forEach((l, i) => {
+      const opt = document.createElement('option');
+      opt.value = i; opt.textContent = `${l.width}x${l.height} (${l.file})`; layoutSel.appendChild(opt);
+    });
+    document.getElementById('zipLayoutsBox').style.display = 'block';
+    await loadSelectedZipLayout();
+  } catch (err) { alert('Erro ao abrir arquivo: ' + err.message); }
+}
+
+async function loadSelectedZipLayout() {
+  if (!loadedZip || !loadedInfo) return;
+  saveHistory();
+  const idx = Number(document.getElementById('zipLayoutSelect').value);
+  const meta = loadedInfo.layouts[idx];
+  const layoutEntry = loadedZip.file(new RegExp(meta.file + '$', 'i'))[0];
+  if (!layoutEntry) return alert('Layout não encontrado: ' + meta.file);
+  const layout = JSON.parse(await layoutEntry.async('string'));
+  targetW = meta.width; targetH = meta.height;
+
+  const resSel = document.getElementById('resolution');
+  const resVal = `${targetW}x${targetH}`;
+  if (![...resSel.options].some(o => o.value === resVal)) {
+    const opt = document.createElement('option');
+    opt.value = resVal; opt.textContent = `${targetW} x ${targetH} (Importado)`; resSel.appendChild(opt);
+  }
+  resSel.value = resVal;
+
+  elements = [];
+  if (layout.gbaScreen) elements.push({ id: 'gbaScreen', label: 'Tela GBA', type: 'screen', ...layout.gbaScreen, color: '#00ff88' });
+  if (layout.gbcScreen) elements.push({ id: 'gbcScreen', label: 'Tela GBC', type: 'screen', ...layout.gbcScreen, color: '#00ccff' });
+  (layout.controls || []).forEach(c => {
+    if (c.input.type === 'dpad') elements.push({ id: 'dpad', label: 'D-Pad', type: 'dpad', ...c.frame, color: '#ff5555' });
+    else elements.push({ id: c.input.key, label: `Botão ${c.input.key}`, type: 'button', ...c.frame, color: '#ffaa00' });
+  });
+
+  if (layout.overlays && layout.overlays.length > 0) {
+    const bgEntry = loadedZip.file(new RegExp(layout.overlays[0].file + '$', 'i'))[0];
+    if (bgEntry) {
+      const blob = await bgEntry.async('blob');
+      const img = new Image();
+      img.onload = () => { bgImage = img; fitZoom(); };
+      img.src = URL.createObjectURL(blob);
+    }
+  }
+  populateDropdown(); selectElement(0); fitZoom();
+}
+function selectElement(idx) {
+  selectedIdx = idx;
+  document.getElementById('elementSelector').value = idx;
+  const el = elements[idx];
+  if (!el) return;
+  document.getElementById('selectedTitle').textContent = `Editando: ${el.label}`;
+  document.getElementById('propX').value = Math.round(el.x);
+  document.getElementById('propY').value = Math.round(el.y);
+  document.getElementById('propW').value = Math.round(el.width);
+  document.getElementById('propH').value = Math.round(el.height);
+  draw();
+}
+
+function selectFromDropdown() { selectElement(Number(document.getElementById('elementSelector').value)); }
+
+function alignCenter(axis) {
+  const el = elements[selectedIdx];
+  if (!el) return;
+  saveHistory();
+  if (axis === 'H') el.x = Math.round((targetW - el.width) / 2);
+  if (axis === 'V') el.y = Math.round((targetH - el.height) / 2);
+  selectElement(selectedIdx);
+}
+
+function syncScreens() {
+  const gba = elements.find(e => e.id === 'gbaScreen');
+  const gbc = elements.find(e => e.id === 'gbcScreen');
+  if (!gba || !gbc) return alert('Ambas as telas (GBA e GBC) precisam existir.');
+  saveHistory();
+  if (elements[selectedIdx].id === 'gbaScreen') {
+    gba.x = Math.round(gbc.x + (gbc.width - gba.width) / 2);
+    gba.y = Math.round(gbc.y + (gbc.height - gba.height) / 2);
+  } else {
+    gbc.x = Math.round(gba.x + (gba.width - gbc.width) / 2);
+    gbc.y = Math.round(gba.y + (gba.height - gbc.height) / 2);
+  }
+  selectElement(selectedIdx);
+}
+
+function deleteSelected() {
+  const el = elements[selectedIdx];
+  if (!el || el.type === 'screen') return alert('As telas principais (GBA/GBC) não podem ser removidas.');
+  saveHistory();
+  elements.splice(selectedIdx, 1);
+  selectedIdx = Math.max(0, selectedIdx - 1);
+  populateDropdown(); selectElement(selectedIdx);
+}
+
+function updateFromInputs() {
+  const el = elements[selectedIdx];
+  el.x = Math.round(Number(document.getElementById('propX').value));
+  el.y = Math.round(Number(document.getElementById('propY').value));
+  let newW = Math.max(10, Math.round(Number(document.getElementById('propW').value)));
+  let newH = Math.max(10, Math.round(Number(document.getElementById('propH').value)));
+  if (el.id === 'gbaScreen' || el.id === 'gbcScreen') {
+    const ratio = el.id === 'gbaScreen' ? (3 / 2) : (10 / 9);
+    if (newW !== el.width) { newH = Math.round(newW / ratio); document.getElementById('propH').value = newH; }
+    else if (newH !== el.height) { newW = Math.round(newH * ratio); document.getElementById('propW').value = newW; }
+  }
+  el.width = newW; el.height = newH; draw();
+}
+
+function addControlPrompt() {
+  const key = prompt('Nome da tecla (Save, Load, Screenshot, SlowMotion, TurboA, TurboB):');
+  if (!key) return;
+  saveHistory();
+  elements.push({ id: key.trim(), label: `Botão ${key.trim()}`, type: 'button', x: Math.round(targetW / 2 - 60), y: Math.round(targetH / 2 - 60), width: 120, height: 120, color: '#00ffcc' });
+  populateDropdown(); selectElement(elements.length - 1);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (bgImage) ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+  else { ctx.fillStyle = '#222'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+
+  if (showMockGame) {
+    const cur = elements[selectedIdx];
+    const scr = (cur && cur.type === 'screen') ? cur : elements.find(e => e.id === 'gbaScreen');
+    if (scr) {
+      const sx = scr.x * scale, sy = scr.y * scale, sw = scr.width * scale, sh = scr.height * scale;
+      if (gamePreviewImg) ctx.drawImage(gamePreviewImg, sx, sy, sw, sh);
+      else {
+        const grad = ctx.createLinearGradient(sx, sy, sx, sy + sh);
+        grad.addColorStop(0, '#5c94fc'); grad.addColorStop(0.7, '#88b8ff'); grad.addColorStop(0.71, '#388e3c'); grad.addColorStop(1, '#1b5e20');
+        ctx.fillStyle = grad; ctx.fillRect(sx, sy, sw, sh);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = `bold ${Math.max(12, Math.round(24 * scale))}px monospace`;
+        ctx.textAlign = 'center'; ctx.fillText('PREVIEW (' + scr.id.toUpperCase() + ')', sx + sw / 2, sy + sh / 2); ctx.textAlign = 'left';
+      }
+    }
+  }
+
+  if (scale >= 0.8) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)'; ctx.lineWidth = 1;
+    const step = 10 * scale;
+    for (let x = 0; x < canvas.width; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+    for (let y = 0; y < canvas.height; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+  }
+
+  elements.forEach((el, idx) => {
+    const sx = el.x * scale, sy = el.y * scale, sw = el.width * scale, sh = el.height * scale, isSel = idx === selectedIdx;
+    ctx.fillStyle = el.color + (isSel ? '44' : '22'); ctx.fillRect(sx, sy, sw, sh);
+    ctx.lineWidth = isSel ? 2.5 : 1; ctx.strokeStyle = isSel ? '#ffffff' : el.color; ctx.strokeRect(sx, sy, sw, sh);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText(el.label, sx + 6, sy + 16);
+    if (isSel) { ctx.fillStyle = '#ffffff'; ctx.fillRect(sx + sw - 10, sy + sh - 10, 10, 10); }
+  });
+
+  activeGuides.forEach(g => {
+    ctx.strokeStyle = '#ff00ff'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath();
+    if (g.axis === 'x') { ctx.moveTo(g.val * scale, 0); ctx.lineTo(g.val * scale, canvas.height); }
+    else { ctx.moveTo(0, g.val * scale); ctx.lineTo(canvas.width, g.val * scale); }
+    ctx.stroke(); ctx.setLineDash([]);
+  });
+}
+
+function applySnap(el) {
+  activeGuides = [];
+  const snapDist = 6, candX = [Math.round(targetW / 2)], candY = [Math.round(targetH / 2)];
+  elements.forEach((other, idx) => {
+    if (idx === selectedIdx) return;
+    candX.push(other.x, other.x + other.width, Math.round(other.x + other.width / 2));
+    candY.push(other.y, other.y + other.height, Math.round(other.y + other.height / 2));
+  });
+  const myCX = Math.round(el.x + el.width / 2);
+  for (const cx of candX) {
+    if (Math.abs(el.x - cx) <= snapDist) { el.x = cx; activeGuides.push({ axis: 'x', val: cx }); break; }
+    if (Math.abs(myCX - cx) <= snapDist) { el.x = Math.round(cx - el.width / 2); activeGuides.push({ axis: 'x', val: cx }); break; }
+    if (Math.abs((el.x + el.width) - cx) <= snapDist) { el.x = cx - el.width; activeGuides.push({ axis: 'x', val: cx }); break; }
+  }
+  const myCY = Math.round(el.y + el.height / 2);
+  for (const cy of candY) {
+    if (Math.abs(el.y - cy) <= snapDist) { el.y = cy; activeGuides.push({ axis: 'y', val: cy }); break; }
+    if (Math.abs(myCY - cy) <= snapDist) { el.y = Math.round(cy - el.height / 2); activeGuides.push({ axis: 'y', val: cy }); break; }
+    if (Math.abs((el.y + el.height) - cy) <= snapDist) { el.y = cy - el.height; activeGuides.push({ axis: 'y', val: cy }); break; }
+  }
+}
+canvas.addEventListener('mousedown', (e) => {
+  const rect = canvas.getBoundingClientRect(), mx = (e.clientX - rect.left) / scale, my = (e.clientY - rect.top) / scale;
+  const cur = elements[selectedIdx], handleSize = 25 / scale;
+  if (cur && mx >= cur.x + cur.width - handleSize && mx <= cur.x + cur.width + 10 && my >= cur.y + cur.height - handleSize && my <= cur.y + cur.height + 10) {
+    saveHistory(); isResizing = true; return;
+  }
+  for (let i = elements.length - 1; i >= 0; i--) {
+    const el = elements[i];
+    if (mx >= el.x && mx <= el.x + el.width && my >= el.y && my <= el.y + el.height) {
+      saveHistory(); selectElement(i); isDragging = true; dragOffsetX = Math.round(mx - el.x); dragOffsetY = Math.round(my - el.y); return;
+    }
+  }
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (!isDragging && !isResizing) return;
+  const rect = canvas.getBoundingClientRect(), mx = Math.round((e.clientX - rect.left) / scale), my = Math.round((e.clientY - rect.top) / scale), el = elements[selectedIdx];
+  if (isDragging) {
+    el.x = Math.max(0, Math.min(targetW - el.width, mx - dragOffsetX));
+    el.y = Math.max(0, Math.min(targetH - el.height, my - dragOffsetY));
+    if (!e.altKey) applySnap(el);
+  } else if (isResizing) {
+    let newW = Math.max(20, Math.min(targetW - el.x, mx - el.x)), newH = Math.max(20, Math.min(targetH - el.y, my - el.y));
+    if (el.id === 'gbaScreen' || el.id === 'gbcScreen') {
+      const ratio = el.id === 'gbaScreen' ? (3 / 2) : (10 / 9);
+      newH = Math.round(newW / ratio);
+      if (el.y + newH > targetH) { newH = targetH - el.y; newW = Math.round(newH * ratio); }
+    }
+    el.width = newW; el.height = newH;
+  }
+  selectElement(selectedIdx);
+});
+
+window.addEventListener('mouseup', () => { isDragging = false; isResizing = false; activeGuides = []; draw(); });
+
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+  if (e.key === 'Delete') { e.preventDefault(); deleteSelected(); return; }
+  const arrows = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  if (!arrows.includes(e.key)) return;
+  e.preventDefault();
+  const step = e.shiftKey ? 10 : 1, el = elements[selectedIdx];
+  if (e.key === 'ArrowUp') el.y = Math.max(0, el.y - step);
+  if (e.key === 'ArrowDown') el.y = Math.min(targetH - el.height, el.y + step);
+  if (e.key === 'ArrowLeft') el.x = Math.max(0, el.x - step);
+  if (e.key === 'ArrowRight') el.x = Math.min(targetW - el.width, el.x + step);
+  selectElement(selectedIdx);
+});
+
+document.getElementById('workspace').addEventListener('wheel', (e) => {
+  if (e.ctrlKey) { e.preventDefault(); setZoom(scale + (e.deltaY < 0 ? 0.1 : -0.1)); }
+}, { passive: false });
+
+async function exportZip() {
+  const name = document.getElementById('skinName').value.trim() || 'Custom Skin';
+  const author = document.getElementById('skinAuthor').value.trim() || 'User';
+  const safeId = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+
+  const gba = elements.find(e => e.id === 'gbaScreen') || { x:0, y:0, width:240, height:160 };
+  const gbc = elements.find(e => e.id === 'gbcScreen') || gba;
+
+  const controls = elements.filter(e => e.type !== 'screen').map(e => {
+    const f = { x: Math.round(e.x), y: Math.round(e.y), width: Math.round(e.width), height: Math.round(e.height) };
+    if (e.type === 'dpad') return { input: { type: 'dpad', up: 'Up', down: 'Down', left: 'Left', right: 'Right' }, frame: f, alpha: 0 };
+    return { input: { type: 'button', key: e.id }, frame: f, alpha: 0 };
+  });
+
+  const layoutJson = {
+    gbaScreen: { x: Math.round(gba.x), y: Math.round(gba.y), width: Math.round(gba.width), height: Math.round(gba.height) },
+    gbcScreen: { x: Math.round(gbc.x), y: Math.round(gbc.y), width: Math.round(gbc.width), height: Math.round(gbc.height) },
+    controls: controls,
+    overlays: [{ file: `background-${targetW}x${targetH}.png`, frame: { x: 0, y: 0, width: targetW, height: targetH }, alpha: 1 }]
+  };
+
+  const infoJson = { id: `linkboy.skins.${safeId}`, name: name, author: author, layouts: [{ width: targetW, height: targetH, file: `layout-${targetW}x${targetH}.json` }] };
+
+  const zip = new JSZip();
+  zip.file('info.json', JSON.stringify(infoJson, null, 2));
+  zip.file(`layout-${targetW}x${targetH}.json`, JSON.stringify(layoutJson, null, 2));
+
+  const offCanvas = document.createElement('canvas'); offCanvas.width = targetW; offCanvas.height = targetH;
+  const offCtx = offCanvas.getContext('2d');
+  if (bgImage) offCtx.drawImage(bgImage, 0, 0, targetW, targetH);
+  else { offCtx.fillStyle = '#000000'; offCtx.fillRect(0, 0, targetW, targetH); }
+
+  const bgBlob = await new Promise(res => offCanvas.toBlob(res, 'image/png'));
+  zip.file(`background-${targetW}x${targetH}.png`, bgBlob);
+
+  const content = await zip.generateAsync({ type: 'blob', compression: 'STORE', platform: 'UNIX' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(content); a.download = `${safeId}_${targetW}x${targetH}.lbskin`; a.click();
+}
+
+init();
+</script>
+</body>
+</html>
