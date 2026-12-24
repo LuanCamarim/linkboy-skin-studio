@@ -1,0 +1,201 @@
+(function () {
+  const style = document.createElement('style');
+  style.textContent = `
+    body.light-theme { background: #f0f2f5 !important; color: #1a1a1a !important; }
+    body.light-theme .sidebar, body.light-theme .card { background: #ffffff !important; border-color: #d0d7de !important; color: #1a1a1a !important; }
+    body.light-theme .box-editor, body.light-theme .preview-item, body.light-theme .status { background: #f6f8fa !important; border-color: #d0d7de !important; color: #1a1a1a !important; }
+    body.light-theme #workspace { background: #e1e4e8 !important; }
+    body.light-theme input, body.light-theme select, body.light-theme .search-box { background: #ffffff !important; color: #1a1a1a !important; border-color: #bcc3ce !important; }
+    body.light-theme label, body.light-theme .card-meta { color: #57606a !important; }
+    body.light-theme button.secondary { background: #e6ebf1 !important; color: #1a1a1a !important; border: 1px solid #d0d7de !important; }
+    body.light-theme button.secondary:hover { background: #dce2e9 !important; }
+    body.light-theme .res-badge { background: #eaeef2 !important; color: #57606a !important; border-color: #d0d7de !important; }
+    body.light-theme .res-badge.ok { background: #dafbe1 !important; color: #116329 !important; border-color: #2da44e !important; }
+    body.light-theme a[style*="background:#2a2a2a"] { background: #e6ebf1 !important; color: #24292f !important; }
+    body.light-theme .card-title { color: #1a1a1a !important; }
+    body.light-theme .no-thumb { background: #eaeef2 !important; color: #6e7781 !important; }
+    body.light-theme .cta-box { background: #ddf4ff !important; border-color: #54aeff !important; color: #0969da !important; }
+    .ui-toolbar { display: flex; gap: 6px; margin-bottom: 10px; }
+    .ui-toolbar button { padding: 5px 8px !important; font-size: 0.76rem !important; flex: 1; }
+  `;
+  document.head.appendChild(style);
+
+  const DICT = {
+    "Editor": "Editor",
+    "Mesclar": "Merge",
+    "Galeria": "Gallery",
+    "Linkboy Skin Studio": "Linkboy Skin Studio",
+    "1. Abrir Skin Pronta (.LBSKIN / .ZIP)": "1. Open Existing Skin (.LBSKIN / .ZIP)",
+    "Layout dentro do arquivo:": "Layout inside file:",
+    "Nome da Skin": "Skin Name",
+    "Autor": "Author",
+    "Resolução de Saída": "Output Resolution",
+    "Fundo da Skin (Sem Distorção)": "Skin Background (No Distortion)",
+    "Imagem de Fundo": "Background Image",
+    "Ajuste": "Fit Mode",
+    "Cobrir (Proporcional)": "Cover (Proportional)",
+    "Conter (Inteira)": "Contain (Full Image)",
+    "Esticar (Livre)": "Stretch (Free)",
+    "Zoom Fundo (%)": "BG Zoom (%)",
+    "Zoom(%)": "Zoom (%)",
+    "Fundo X": "BG X",
+    "Fundo Y": "BG Y",
+    "Eixo X": "X Axis",
+    "Eixo Y": "Y Axis",
+    "Centro Fundo X": "Center BG X",
+    "Centro Fundo Y": "Center BG Y",
+    "Alinh. Horizontal": "Align Horizontal",
+    "Alinh. Vertical": "Align Vertical",
+    "Mover Fundo no Canvas: OFF": "Pan BG on Canvas: OFF",
+    "Mover Fundo no Canvas: ON": "Pan BG on Canvas: ON",
+    "Mover Livremente: OFF": "Free Pan BG: OFF",
+    "Mover Livremente: ON": "Free Pan BG: ON",
+    "Controles & Tela": "Controls & Screen",
+    "↩ Desfazer": "↩ Undo",
+    "Simular Jogo na Tela": "Simulate Game Screen",
+    "Ativar Preview": "Enable Preview",
+    "Ocultar": "Hide Preview",
+    "Ativar": "Enable",
+    "Carregar Print": "Load Screenshot",
+    "Print": "Screenshot",
+    "Zoom da Área (": "Area Zoom (",
+    "Ajustar": "Fit",
+    "Elemento Selecionado": "Selected Element",
+    "Adicionar Controle Faltante": "Add Missing Control",
+    "Adicionar Controle": "Add Control",
+    "+ Adicionar": "+ Add",
+    "Todos adicionados": "All added",
+    "Largura (W)": "Width (W)",
+    "Altura (H)": "Height (H)",
+    "Centro Horiz. (X)": "Center Horiz. (X)",
+    "Centro Vert. (Y)": "Center Vert. (Y)",
+    "Alinh. Horizontal (X)": "Align Horizontal (X)",
+    "Alinh. Vertical (Y)": "Align Vertical (Y)",
+    "Remover": "Remove",
+    "Exportar Skin (.LBSKIN)": "Export Skin (.LBSKIN)",
+    "Tela GBA": "GBA Screen",
+    "Tela GBC": "GBC Screen",
+    "Botão A": "A Button",
+    "Botão B": "B Button",
+    "Botão L": "L Button",
+    "Botão R": "R Button",
+    "Mesclador Multi-Tela": "Multi-Screen Merger",
+    "Una pacotes individuais (.lbskin) em um único arquivo universal.": "Merge individual (.lbskin) packages into one universal file.",
+    "1. Selecionar Pacotes (.LBSKIN / .ZIP)": "1. Select Packages (.LBSKIN / .ZIP)",
+    "2. Metadados do Pacote Final": "2. Final Package Metadata",
+    "Nome Final da Skin": "Final Skin Name",
+    "Baixar Referência 16:9 (.PNG)": "Download 16:9 Reference (.PNG)",
+    "Juntar e Baixar (.LBSKIN)": "Merge & Download (.LBSKIN)",
+    "Nenhum pacote selecionado": "No package selected",
+    "Selecione 2 ou mais arquivos .lbskin na barra esquerda para visualizar os layouts lado a lado.": "Select 2 or more .lbskin files on the left sidebar to preview layouts side by side.",
+    "Cobertura & Status": "Coverage & Status",
+    "Aguardando arquivos...": "Waiting for files...",
+    "Nenhum layout carregado": "No layout loaded",
+    "Log de Processamento": "Processing Log",
+    "Pronto para mesclar.": "Ready to merge.",
+    "Galeria de Skins da Comunidade": "Community Skins Gallery",
+    "Baixe pacotes prontos (.lbskin) criados pelos colaboradores do projeto.": "Download ready-to-use (.lbskin) packages created by project contributors.",
+    "Baixar .LBSKIN": "Download .LBSKIN",
+    "Carregando skins do repositório...": "Loading skins from repository...",
+    "Quer publicar sua skin aqui?": "Want to publish your skin here?",
+    "Crie uma pasta em": "Create a folder in",
+    "no GitHub com o arquivo": "on GitHub with the",
+    "e a": "file and the",
+    "Imagem de Referência 16:9": "16:9 Reference Image",
+    ", e abra um Pull Request!": ", and open a Pull Request!",
+    "Filtrar Skins": "Filter Skins",
+    "Setas = 1px (Shift = 10px) • Espaço+Arrastar ou Botão Direito = Mover Fundo • Ctrl+Scroll = Zoom": "Arrows = 1px (Shift = 10px) • Space+Drag or Right-Click = Pan BG • Ctrl+Scroll = Zoom"
+  };
+
+  function translateText(str) {
+    if (DICT[str]) return DICT[str];
+    let out = str;
+    if (out.startsWith("Editando: ")) {
+      const item = out.replace("Editando: ", "");
+      out = "Editing: " + (DICT[item] || item.replace("Botão ", "Button "));
+    } else if (out.startsWith("Botão ")) {
+      out = out.replace("Botão ", "Button ");
+    }
+    out = out
+      .replace("Retrato", "Portrait")
+      .replace("Paisagem", "Landscape")
+      .replace("resolução(ões) pronta(s)", "resolution(s) ready")
+      .replace("Falta Paisagem!", "Missing Landscape!")
+      .replace("Falta Retrato!", "Missing Portrait!").replace("Autor: ", "Author: ").replace("Arquivo: ", "File: ");
+    return out;
+  }
+
+  let currentLang = localStorage.getItem('lbs_lang') || 'pt';
+  let currentTheme = localStorage.getItem('lbs_theme') || 'dark';
+  let isTranslating = false;
+
+  function applyTheme() {
+    document.body.classList.toggle('light-theme', currentTheme === 'light');
+    const btn = document.getElementById('btnThemeToggle');
+    if (btn) btn.textContent = currentTheme === 'light' ? '🌙 Dark' : '☀️ Light';
+  }
+
+  function translateNode(root) {
+    if (isTranslating) return;
+    isTranslating = true;
+    try {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.parentElement && ['SCRIPT', 'STYLE'].includes(node.parentElement.tagName)) continue;
+        const raw = node.nodeValue.trim();
+        if (!raw) continue;
+        if (!node._ptOriginal) node._ptOriginal = raw;
+        if (currentLang === 'en') {
+          const translated = translateText(node._ptOriginal);
+          if (raw !== translated) node.nodeValue = node.nodeValue.replace(raw, translated);
+        } else {
+          if (raw !== node._ptOriginal) node.nodeValue = node.nodeValue.replace(raw, node._ptOriginal);
+        }
+      }
+      const search = document.getElementById('searchInput');
+      if (search) search.placeholder = currentLang === 'en' ? 'Search skin...' : 'Buscar skin...';
+    } finally {
+      isTranslating = false;
+    }
+  }
+
+  function applyLang() {
+    translateNode(document.body);
+    const btn = document.getElementById('btnLangToggle');
+    if (btn) btn.textContent = currentLang === 'en' ? '🇧🇷 Português' : '🇺🇸 English';
+  }
+
+  window.toggleTheme = function () {
+    currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('lbs_theme', currentTheme);
+    applyTheme();
+  };
+
+  window.toggleLang = function () {
+    currentLang = currentLang === 'pt' ? 'en' : 'pt';
+    localStorage.setItem('lbs_lang', currentLang);
+    applyLang();
+  };
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const target = document.getElementById('leftSidebar') || document.querySelector('.container');
+    if (target) {
+      const bar = document.createElement('div');
+      bar.className = 'ui-toolbar';
+      bar.innerHTML = `
+        <button type="button" id="btnThemeToggle" class="secondary" onclick="toggleTheme()"></button>
+        <button type="button" id="btnLangToggle" class="secondary" onclick="toggleLang()"></button>
+      `;
+      target.insertBefore(bar, target.firstChild);
+    }
+
+    applyTheme();
+    applyLang();
+
+    const observer = new MutationObserver(() => {
+      if (currentLang === 'en') translateNode(document.body);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+})();

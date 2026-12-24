@@ -3,69 +3,81 @@
 <head>
   <meta charset="UTF-8">
   <title>Galeria da Comunidade - Linkboy Skin Studio</title>
+  <script src="jszip.min.js"></script>
+  <script src="ui.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, sans-serif; }
-    body { margin: 0; background: #121212; color: #f0f0f0; padding: 20px; }
-    .container { max-width: 1100px; margin: 0 auto; }
-    .nav { display: flex; gap: 8px; margin-bottom: 24px; padding-bottom: 14px; border-bottom: 1px solid #333; flex-wrap: wrap; }
-    .nav a { padding: 8px 16px; background: #2a2a2a; color: #ccc; text-decoration: none; border-radius: 6px; font-size: 0.88rem; font-weight: bold; }
-    .nav a.active { background: #0066cc; color: #fff; }
-    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
-    h1 { margin: 0; font-size: 1.6rem; color: #4da6ff; }
-    .search-box { padding: 10px 14px; border-radius: 8px; border: 1px solid #444; background: #1e1e1e; color: #fff; width: 280px; font-size: 0.9rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+    body { margin: 0; display: flex; height: 100vh; background: #121212; color: #f0f0f0; overflow: hidden; }
+    .sidebar { width: 400px; background: #1e1e1e; border-right: 1px solid #333; padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+    h2 { margin: 0; font-size: 1.15rem; color: #4da6ff; }
+    label { font-size: 0.78rem; color: #aaa; font-weight: bold; display: block; margin-bottom: 4px; }
+    input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #444; background: #2a2a2a; color: #fff; font-size: 0.88rem; }
+    .box-editor { background: #252525; padding: 10px; border-radius: 8px; border: 1px solid #383838; }
+    .cta-box { padding: 12px; background: #1a222d; border: 1px solid #2b4263; border-radius: 8px; font-size: 0.82rem; color: #b8d4ff; line-height: 1.4; margin-top: auto; }
+
+    /* Área Principal Restante */
+    #workspace { flex: 1; background: #0a0a0a; padding: 24px; overflow-y: auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
     .card { background: #1e1e1e; border: 1px solid #333; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.2s; }
     .card:hover { transform: translateY(-3px); border-color: #4da6ff; }
     .thumb { width: 100%; aspect-ratio: 16 / 9; background: #0a0a0a; object-fit: cover; display: block; border-bottom: 1px solid #2a2a2a; }
     .no-thumb { width: 100%; aspect-ratio: 16 / 9; background: #161616; display: flex; align-items: center; justify-content: center; color: #555; font-size: 0.85rem; border-bottom: 1px solid #2a2a2a; }
-    .card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
-    .card-title { margin: 0; font-size: 1.1rem; color: #fff; text-transform: capitalize; }
-    .card-meta { font-size: 0.8rem; color: #888; margin-top: 4px; word-break: break-all; }
-    .btn-download { display: block; text-align: center; padding: 10px; background: #2e7d32; color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 0.9rem; transition: 0.2s; }
+    .card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .card-title { margin: 0; font-size: 1.05rem; color: #fff; text-transform: capitalize; }
+    .card-meta { font-size: 0.78rem; color: #888; margin-top: 4px; word-break: break-all; }
+    .btn-download { display: block; text-align: center; padding: 9px; background: #2e7d32; color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 0.88rem; transition: 0.2s; }
     .btn-download:hover { background: #388e3c; }
-    .status { text-align: center; padding: 40px; color: #888; background: #1a1a1a; border-radius: 12px; border: 1px dashed #333; }
-    .cta-box { margin-top: 32px; padding: 18px; background: #1a222d; border: 1px solid #2b4263; border-radius: 10px; font-size: 0.9rem; color: #b8d4ff; }
+    .status { text-align: center; padding: 40px; color: #888; background: #1a1a1a; border-radius: 12px; border: 1px dashed #333; margin-top: 20px; }
+
+    @media (max-width: 900px) {
+      body { flex-direction: column; height: auto; overflow-y: auto; }
+      .sidebar { width: 100%; border: none; border-bottom: 1px solid #333; }
+    }
   </style>
 </head>
 <body>
 
-<div class="container">
-  <div style="display:flex; gap:6px; margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid #333;">
-    <a href="index.html" style="flex:1; text-align:center; padding:8px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.85rem; font-weight:bold;">Editor</a>
-    <a href="mesclador.html" style="flex:1; text-align:center; padding:8px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.85rem; font-weight:bold;">Mesclar</a>
-    <a href="galeria.html" style="flex:1; text-align:center; padding:8px; background:#0066cc; color:#fff; text-decoration:none; border-radius:6px; font-size:0.85rem; font-weight:bold;">Galeria</a>
+<div id="leftSidebar" class="sidebar">
+  <div style="display:flex; gap:6px; margin-bottom:4px; padding-bottom:10px; border-bottom:1px solid #333;">
+    <a href="index.html" style="flex:1; text-align:center; padding:6px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.8rem; font-weight:bold;">Editor</a>
+    <a href="mesclador.html" style="flex:1; text-align:center; padding:6px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.8rem; font-weight:bold;">Mesclar</a>
+    <a href="galeria.html" style="flex:1; text-align:center; padding:6px; background:#0066cc; color:#fff; text-decoration:none; border-radius:6px; font-size:0.8rem; font-weight:bold;">Galeria</a>
   </div>
 
-  <div class="header">
-    <div>
-      <h1>Galeria de Skins da Comunidade</h1>
-      <p style="margin: 4px 0 0 0; color: #999; font-size: 0.9rem;">Baixe pacotes prontos (.lbskin) criados pelos colaboradores do projeto.</p>
-    </div>
+  <h2>Galeria de Skins da Comunidade</h2>
+  <p style="margin:0; font-size:0.8rem; color:#999;">Baixe pacotes prontos (.lbskin) criados pelos colaboradores do projeto.</p>
+
+  <div class="box-editor">
+    <label>Filtrar Skins</label>
     <input type="text" id="searchInput" class="search-box" placeholder="Buscar skin..." onkeyup="filterSkins()">
   </div>
 
-  <div id="galleryContainer" class="status">Carregando skins do repositório...</div>
-
   <div class="cta-box">
-    <strong>Quer publicar sua skin aqui?</strong> Crie uma pasta dentro de <code>/skins/nome-da-sua-skin/</code> no repositório do GitHub contendo o arquivo <code>.lbskin</code> e a <strong>Imagem de Referência 16:9</strong> gerada no Mesclador, e abra um Pull Request!
+    <strong>Quer publicar sua skin aqui?</strong><br>
+    Crie uma pasta em <code>/skins/nome-da-skin/</code> no GitHub com o arquivo <code>.lbskin</code> e a <strong>Imagem de Referência 16:9</strong>, e abra um Pull Request!
   </div>
+</div>
+
+<div id="workspace">
+  <div id="galleryContainer" class="status">Carregando skins do repositório...</div>
 </div>
 
 <script>
 const OWNER = 'LuanCamarim';
 const REPO = 'linkboy-skin-studio';
 const BRANCH = 'main';
+const API_HOST = 'api' + '.' + 'github' + '.com';
+const RAW_HOST = 'raw' + '.' + 'githubusercontent' + '.com';
 let allSkins = [];
 
 async function loadCommunitySkins() {
   const container = document.getElementById('galleryContainer');
   try {
-    const apiUrl = `https://api.github.com/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+    const apiUrl = `https://${API_HOST}/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
     const res = await fetch(apiUrl);
     if (!res.ok) throw new Error('Não foi possível consultar a API do GitHub.');
     const data = await res.json();
 
-    // Agrupa arquivos por subpasta dentro de skins/
     const folders = {};
     (data.tree || []).forEach(item => {
       if (item.type === 'blob' && item.path.startsWith('skins/')) {
@@ -73,10 +85,10 @@ async function loadCommunitySkins() {
         if (parts.length >= 3) {
           const folderName = parts[1];
           if (!folders[folderName]) folders[folderName] = { name: folderName, skinFile: null, imgFile: null };
-          
+
           const lower = item.path.toLowerCase();
-          const rawUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${encodeURI(item.path)}`;
-          
+          const rawUrl = `https://${RAW_HOST}/${OWNER}/${REPO}/${BRANCH}/${encodeURI(item.path)}`;
+
           if (lower.endsWith('.lbskin') || lower.endsWith('.zip')) {
             folders[folderName].skinFile = { url: rawUrl, filename: parts[parts.length - 1] };
           } else if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.webp')) {
@@ -105,31 +117,59 @@ function renderCards(list) {
   container.innerHTML = '';
 
   list.forEach(skin => {
-    const displayName = skin.name.replace(/[-_]/g, ' ');
+    const fallbackName = skin.name.replace(/[-_]/g, ' ');
     const card = document.createElement('div');
     card.className = 'card';
 
     const mediaHtml = skin.imgFile
-      ? `<img src="${skin.imgFile}" alt="${displayName}" class="thumb" loading="lazy">`
+      ? `<img src="${skin.imgFile}" alt="${fallbackName}" class="thumb" loading="lazy">`
       : `<div class="no-thumb">Sem imagem de referência 16:9</div>`;
 
     card.innerHTML = `
       ${mediaHtml}
       <div class="card-body">
         <div>
-          <h3 class="card-title">${displayName}</h3>
+          <h3 class="card-title" data-title>${fallbackName}</h3>
+          <div class="card-meta" data-author style="color:#4da6ff; font-weight:600; margin-top:4px;">Autor: ...</div>
           <div class="card-meta">Arquivo: ${skin.skinFile.filename}</div>
         </div>
         <a href="${skin.skinFile.url}" download="${skin.skinFile.filename}" class="btn-download">Baixar .LBSKIN</a>
       </div>
     `;
     container.appendChild(card);
+
+    // Lê o info.json interno do .lbskin para exibir o Nome oficial e o Autor
+    fetch(skin.skinFile.url)
+      .then(r => r.blob())
+      .then(b => JSZip.loadAsync(b))
+      .then(z => {
+        const infoEntry = z.file(/info\.json$/i)[0];
+        return infoEntry ? infoEntry.async('string') : null;
+      })
+      .then(txt => {
+        if (!txt) return;
+        const info = JSON.parse(txt);
+        if (info.name) {
+          card.querySelector('[data-title]').textContent = info.name;
+          skin.officialName = info.name;
+        }
+        const authorEl = card.querySelector('[data-author]');
+        if (info.author) {
+          authorEl.textContent = `Autor: ${info.author}`;
+          skin.author = info.author;
+        } else {
+          authorEl.style.display = 'none';
+        }
+      })
+      .catch(() => {
+        card.querySelector('[data-author]').style.display = 'none';
+      });
   });
 }
 
 function filterSkins() {
   const term = document.getElementById('searchInput').value.toLowerCase();
-  const filtered = allSkins.filter(s => s.name.toLowerCase().includes(term) || s.skinFile.filename.toLowerCase().includes(term));
+  const filtered = allSkins.filter(s => s.name.toLowerCase().includes(term) || s.skinFile.filename.toLowerCase().includes(term) || (s.author && s.author.toLowerCase().includes(term)) || (s.officialName && s.officialName.toLowerCase().includes(term)));
   renderCards(filtered);
 }
 
