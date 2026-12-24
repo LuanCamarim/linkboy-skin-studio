@@ -119,11 +119,11 @@
       out = out.replace("Botão ", "Button ");
     }
     out = out
-      .replace("Retrato", "Portrait")
-      .replace("Paisagem", "Landscape")
-      .replace("resolução(ões) pronta(s)", "resolution(s) ready")
       .replace("Falta Paisagem!", "Missing Landscape!")
-      .replace("Falta Retrato!", "Missing Portrait!").replace("Autor: ", "Author: ").replace("Arquivo: ", "File: ");
+      .replace("Falta Retrato!", "Missing Portrait!")
+      .replace("resolução(ões) pronta(s)", "resolution(s) ready")
+      .replace("Retrato", "Portrait")
+      .replace("Paisagem", "Landscape").replace("Autor: ", "Author: ").replace("Arquivo: ", "File: ");
     return out;
   }
 
