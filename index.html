@@ -156,6 +156,13 @@
       <button type="button" class="secondary" onclick="alignCenter('H')">Alinh. Horizontal (X)</button>
       <button type="button" class="secondary" onclick="alignCenter('V')">Alinh. Vertical (Y)</button>
     </div>
+    <div id="btnArtControls" style="margin-top:6px; display:none;">
+      <div class="grid-2">
+        <button type="button" class="secondary" onclick="document.getElementById('ctrlImgInput').click()">🖼️ Imagem Botão</button>
+        <button type="button" class="secondary" onclick="clearControlImage()">Limpar Imagem</button>
+      </div>
+      <input type="file" id="ctrlImgInput" accept="image/*" style="display:none" onchange="loadControlImage(event)">
+    </div>
     <div class="grid-2" style="margin-top:6px;">
       <button type="button" class="secondary" onclick="syncScreens()">GBC ↔ GBA</button>
       <button type="button" class="danger" onclick="deleteSelected()">Remover</button>
@@ -424,10 +431,30 @@ function selectElement(idx) {
   document.getElementById('propY').value = Math.round(el.y);
   document.getElementById('propW').value = Math.round(el.width);
   document.getElementById('propH').value = Math.round(el.height);
+  const artBox = document.getElementById('btnArtControls');
+  if (artBox) artBox.style.display = el.type === 'screen' ? 'none' : 'block';
   draw();
 }
 
 function selectFromDropdown() { selectElement(Number(document.getElementById('elementSelector').value)); }
+
+function loadControlImage(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    elements[selectedIdx].customImg = img;
+    draw();
+  };
+  img.src = URL.createObjectURL(file);
+  e.target.value = '';
+}
+
+function clearControlImage() {
+  if (!elements[selectedIdx]) return;
+  delete elements[selectedIdx].customImg;
+  draw();
+}
 
 function alignCenter(axis) {
   const el = elements[selectedIdx];
@@ -527,6 +554,9 @@ function draw() {
 
   elements.forEach((el, idx) => {
     const sx = el.x * scale, sy = el.y * scale, sw = el.width * scale, sh = el.height * scale, isSel = idx === selectedIdx;
+    if (el.customImg) {
+      ctx.drawImage(el.customImg, sx, sy, sw, sh);
+    }
     ctx.fillStyle = el.color + (isSel ? '44' : '22'); ctx.fillRect(sx, sy, sw, sh);
     ctx.lineWidth = isSel ? 2.5 : 1; ctx.strokeStyle = isSel ? '#ffffff' : el.color; ctx.strokeRect(sx, sy, sw, sh);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText(el.label, sx + 6, sy + 16);
@@ -777,6 +807,11 @@ async function exportZip() {
   const offCtx = offCanvas.getContext('2d');
   offCtx.fillStyle = '#000000'; offCtx.fillRect(0, 0, targetW, targetH);
   if (bgImage) offCtx.drawImage(bgImage, bgTransform.x, bgTransform.y, bgTransform.w, bgTransform.h);
+  elements.forEach(el => {
+    if (el.customImg && el.type !== 'screen') {
+      offCtx.drawImage(el.customImg, Math.round(el.x), Math.round(el.y), Math.round(el.width), Math.round(el.height));
+    }
+  });
 
   const bgBlob = await new Promise(res => offCanvas.toBlob(res, 'image/png'));
   zip.file(`background-${targetW}x${targetH}.png`, bgBlob);

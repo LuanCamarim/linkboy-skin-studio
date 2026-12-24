@@ -72,6 +72,8 @@
     "Alinh. Horizontal (X)": "Align Horizontal (X)",
     "Alinh. Vertical (Y)": "Align Vertical (Y)",
     "Remover": "Remove",
+    "🖼️ Imagem Botão": "🖼️ Button Image",
+    "Limpar Imagem": "Clear Image",
     "Exportar Skin (.LBSKIN)": "Export Skin (.LBSKIN)",
     "Tela GBA": "GBA Screen",
     "Tela GBC": "GBC Screen",
