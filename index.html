@@ -7,7 +7,9 @@
   <style>
     * { box-sizing: border-box; font-family: system-ui, sans-serif; }
     body { margin: 0; display: flex; height: 100vh; background: #121212; color: #f0f0f0; overflow: hidden; }
-    #sidebar { width: 360px; background: #1e1e1e; border-right: 1px solid #333; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .sidebar { width: 400px; background: #1e1e1e; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    #leftSidebar { border-right: 1px solid #333; }
+    #rightSidebar { border-left: 1px solid #333; }
     h2 { margin: 0; font-size: 1.15rem; color: #4da6ff; }
     label { font-size: 0.78rem; color: #aaa; font-weight: bold; display: block; margin-bottom: 3px; }
     input, select, button { width: 100%; padding: 7px; border-radius: 6px; border: 1px solid #444; background: #2a2a2a; color: #fff; font-size: 0.86rem; }
@@ -22,23 +24,26 @@
     .box-editor { background: #252525; padding: 10px; border-radius: 8px; border: 1px solid #383838; }
     .box-editor h3 { margin: 0 0 8px 0; font-size: 0.9rem; color: #ffcc00; }
     #workspace { flex: 1; display: flex; align-items: center; justify-content: center; background: #0a0a0a; position: relative; overflow: auto; padding: 20px; }
-    canvas { background: #1a1a1a; box-shadow: 0 0 30px rgba(0,0,0,0.8); cursor: crosshair; }
+    canvas { background: #1a1a1a; box-shadow: 0 0 30px rgba(0,0,0,0.8); cursor: crosshair; touch-action: none; }
+    @media (max-width: 900px) {
+      body { flex-direction: column; height: auto; overflow-y: auto; }
+      .sidebar { width: 100%; border: none; border-bottom: 1px solid #333; }
+      #workspace { min-height: 60vh; }
+      .hint { display: none; }
+    }
     .hint { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); padding: 6px 14px; border-radius: 20px; font-size: 0.76rem; color: #ccc; pointer-events: none; white-space: nowrap; }
   </style>
 </head>
 <body>
 
-<div id="sidebar">
-  <div style="display:flex; gap:6px; margin-bottom:6px; padding-bottom:10px; border-bottom:1px solid #333;">
-    <a href="index.html" style="flex:1; text-align:center; padding:6px; background:#0066cc; color:#fff; text-decoration:none; border-radius:6px; font-size:0.82rem; font-weight:bold;">Editor Visual</a>
-    <a href="mesclador.html" style="flex:1; text-align:center; padding:6px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.82rem; font-weight:bold;">Mesclar LBSKIN</a>
-    <a href="galeria.html" style="flex:1; text-align:center; padding:6px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.82rem; font-weight:bold;">Galeria</a>
+<div id="leftSidebar" class="sidebar">
+  <div style="display:flex; gap:6px; margin-bottom:4px; padding-bottom:10px; border-bottom:1px solid #333;">
+    <a href="index.html" style="flex:1; text-align:center; padding:6px; background:#0066cc; color:#fff; text-decoration:none; border-radius:6px; font-size:0.8rem; font-weight:bold;">Editor</a>
+    <a href="mesclador.html" style="flex:1; text-align:center; padding:6px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.8rem; font-weight:bold;">Mesclar</a>
+    <a href="galeria.html" style="flex:1; text-align:center; padding:6px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.8rem; font-weight:bold;">Galeria</a>
   </div>
 
-  <div style="display:flex; justify-content:space-between; align-items:center;">
-    <h2>Linkboy Skin Studio</h2>
-    <button type="button" class="secondary" style="width:auto; padding:5px 10px; font-size:0.78rem;" onclick="undo()" title="Atalho: Ctrl+Z">↩ Desfazer</button>
-  </div>
+  <h2>Linkboy Skin Studio</h2>
 
   <div class="box-editor">
     <label>1. Abrir Skin Pronta (.LBSKIN / .ZIP)</label>
@@ -59,17 +64,19 @@
     <select id="resolution" onchange="changeResolution()">
       <option value="1080x2400">1080 x 2400 (Retrato 20:9)</option>
       <option value="2400x1080">2400 x 1080 (Paisagem 20:9)</option>
+      <option value="1080x2520">1080 x 2520 (Retrato 21:9)</option>
+      <option value="2520x1080">2520 x 1080 (Paisagem 21:9)</option>
       <option value="1080x1920">1080 x 1920 (Retrato 16:9)</option>
       <option value="1920x1080">1920 x 1080 (Paisagem 16:9)</option>
-      <option value="1200x1920">1200 x 1920 (Tablet Retrato)</option>
-      <option value="1920x1200">1920 x 1200 (Tablet Paisagem)</option>
-      <option value="720x1280">720 x 1280 (HD Retrato 16:9)</option>
-      <option value="1280x720">1280 x 720 (HD Paisagem 16:9)</option>
+      <option value="1200x1920">1200 x 1920 (Tablet 16:10 Retrato)</option>
+      <option value="1920x1200">1920 x 1200 (Tablet 16:10 Paisagem)</option>
+      <option value="1536x2048">1536 x 2048 (Tablet 4:3 Retrato)</option>
+      <option value="2048x1536">2048 x 1536 (Tablet 4:3 Paisagem)</option>
     </select>
   </div>
 
   <div class="box-editor">
-    <label>Fundo da Skin (Sem Distorção)</label>
+    <label>Imagem de Fundo</label>
     <input type="file" id="bgInput" accept="image/*" onchange="loadBackground(event)">
     <div class="grid-2" style="margin-top:6px;">
       <div>
@@ -80,27 +87,42 @@
           <option value="stretch">Esticar (Livre)</option>
         </select>
       </div>
-      <div><label>Zoom Fundo (%)</label><input type="number" id="bgScale" value="100" step="5" onchange="updateBgTransform()"></div>
+      <div><label>Zoom(%)</label><input type="number" id="bgScale" value="100" step="5" onchange="updateBgTransform()"></div>
     </div>
     <div class="grid-2" style="margin-top:6px;">
-      <div><label>Fundo X</label><input type="number" id="bgX" value="0" onchange="updateBgTransform()"></div>
-      <div><label>Fundo Y</label><input type="number" id="bgY" value="0" onchange="updateBgTransform()"></div>
+      <div><label>Eixo X</label><input type="number" id="bgX" value="0" onchange="updateBgTransform()"></div>
+      <div><label>Eixo Y</label><input type="number" id="bgY" value="0" onchange="updateBgTransform()"></div>
     </div>
+    <div class="grid-2" style="margin-top:6px;">
+      <button type="button" class="secondary" onclick="alignBgCenter('H')">Alinh. Horizontal</button>
+      <button type="button" class="secondary" onclick="alignBgCenter('V')">Alinh. Vertical</button>
+    </div>
+    <button type="button" id="btnPanBg" class="secondary" style="margin-top:6px;" onclick="togglePanBgMode()">Mover Livremente: OFF</button>
   </div>
+</div>
 
-  <div class="grid-2">
-    <div>
-      <label>Simular Jogo na Tela</label>
-      <div class="grid-2">
-        <button type="button" class="secondary" onclick="toggleMockGame()" id="btnMock">Ativar</button>
-        <button type="button" class="secondary" onclick="document.getElementById('gameImgInput').click()">Print</button>
-      </div>
-      <input type="file" id="gameImgInput" accept="image/*" style="display:none" onchange="loadGamePreview(event)">
-    </div>
+<div id="workspace">
+  <canvas id="canvas"></canvas>
+  <div class="hint">Setas = 1px (Shift = 10px) • Espaço+Arrastar ou Botão Direito = Mover Fundo • Ctrl+Scroll = Zoom</div>
+</div>
+
+<div id="rightSidebar" class="sidebar">
+  <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid #333;">
+    <strong style="font-size:0.95rem; color:#ffcc00;">Controles & Tela</strong>
+    <button type="button" class="secondary" style="width:auto; padding:5px 10px; font-size:0.78rem;" onclick="undo()" title="Atalho: Ctrl+Z">↩ Desfazer</button>
   </div>
 
   <div>
-    <label>Zoom (<span id="zoomLabel">100%</span>) & Guia Magnética</label>
+    <label>Simular Jogo na Tela</label>
+    <div class="grid-2">
+      <button type="button" class="secondary" onclick="toggleMockGame()" id="btnMock">Ativar Preview</button>
+      <button type="button" class="secondary" onclick="document.getElementById('gameImgInput').click()">Carregar Print</button>
+    </div>
+    <input type="file" id="gameImgInput" accept="image/*" style="display:none" onchange="loadGamePreview(event)">
+  </div>
+
+  <div>
+    <label>Zoom da Área (<span id="zoomLabel">100%</span>)</label>
     <div class="grid-3">
       <button type="button" class="secondary" onclick="setZoom(scale - 0.1)">-</button>
       <button type="button" class="secondary" onclick="setZoom(scale + 0.1)">+</button>
@@ -110,9 +132,14 @@
 
   <div>
     <label>Elemento Selecionado</label>
+    <select id="elementSelector" onchange="selectFromDropdown()"></select>
+  </div>
+
+  <div>
+    <label>Adicionar Controle</label>
     <div class="grid-2">
-      <select id="elementSelector" onchange="selectFromDropdown()"></select>
-      <button type="button" class="secondary" onclick="addControlPrompt()">+ Botão</button>
+      <select id="missingControlSelect"></select>
+      <button type="button" class="secondary" id="btnAddMissing" onclick="addSelectedMissingControl()">+ Adicionar</button>
     </div>
   </div>
 
@@ -125,8 +152,8 @@
       <div><label>Altura (H)</label><input type="number" id="propH" onchange="saveHistory(); updateFromInputs()"></div>
     </div>
     <div class="grid-2" style="margin-top:8px;">
-      <button type="button" class="secondary" onclick="alignCenter('H')">Centro Horiz. (X)</button>
-      <button type="button" class="secondary" onclick="alignCenter('V')">Centro Vert. (Y)</button>
+      <button type="button" class="secondary" onclick="alignCenter('H')">Alinh. Horizontal (X)</button>
+      <button type="button" class="secondary" onclick="alignCenter('V')">Alinh. Vertical (Y)</button>
     </div>
     <div class="grid-2" style="margin-top:6px;">
       <button type="button" class="secondary" onclick="syncScreens()">GBC ↔ GBA</button>
@@ -134,13 +161,9 @@
     </div>
   </div>
 
-  <button type="button" onclick="exportZip()">Exportar Skin (.LBSKIN)</button>
+  <button type="button" style="margin-top:auto;" onclick="exportZip()">Exportar Skin (.LBSKIN)</button>
 </div>
 
-<div id="workspace">
-  <canvas id="canvas"></canvas>
-  <div class="hint">Setas = 1px (Shift = 10px) • Ctrl+Z = Desfazer • Delete = Remover • Ctrl+Scroll = Zoom</div>
-</div>
 <script>
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
@@ -219,6 +242,24 @@ function undo() {
 
 function init() { populateDropdown(); changeResolution(true); selectElement(0); }
 
+const AVAILABLE_CONTROLS = [
+  { id: 'dpad', label: 'D-Pad', type: 'dpad', w: 360, h: 360, color: '#ff5555' },
+  { id: 'A', label: 'Botão A', type: 'button', w: 160, h: 160, color: '#ffaa00' },
+  { id: 'B', label: 'Botão B', type: 'button', w: 160, h: 160, color: '#ffaa00' },
+  { id: 'L', label: 'Botão L', type: 'button', w: 240, h: 120, color: '#aa66ff' },
+  { id: 'R', label: 'Botão R', type: 'button', w: 240, h: 120, color: '#aa66ff' },
+  { id: 'Select', label: 'Select', type: 'button', w: 130, h: 100, color: '#888888' },
+  { id: 'Start', label: 'Start', type: 'button', w: 130, h: 100, color: '#888888' },
+  { id: 'FastForward', label: 'FastForward', type: 'button', w: 120, h: 100, color: '#44aaff' },
+  { id: 'Menu', label: 'Menu', type: 'button', w: 120, h: 100, color: '#44aaff' },
+  { id: 'Save', label: 'Quick Save (Save)', type: 'button', w: 120, h: 100, color: '#00ffcc' },
+  { id: 'Load', label: 'Quick Load (Load)', type: 'button', w: 120, h: 100, color: '#00ffcc' },
+  { id: 'Screenshot', label: 'Screenshot', type: 'button', w: 120, h: 100, color: '#00ffcc' },
+  { id: 'SlowMotion', label: 'SlowMotion', type: 'button', w: 120, h: 100, color: '#00ffcc' },
+  { id: 'TurboA', label: 'Turbo A (TurboA)', type: 'button', w: 130, h: 130, color: '#ff77aa' },
+  { id: 'TurboB', label: 'Turbo B (TurboB)', type: 'button', w: 130, h: 130, color: '#ff77aa' }
+];
+
 function populateDropdown() {
   const sel = document.getElementById('elementSelector');
   sel.innerHTML = '';
@@ -226,6 +267,29 @@ function populateDropdown() {
     const opt = document.createElement('option');
     opt.value = idx; opt.textContent = el.label; sel.appendChild(opt);
   });
+
+  const missSel = document.getElementById('missingControlSelect');
+  const btnAdd = document.getElementById('btnAddMissing');
+  missSel.innerHTML = '';
+  const existingIds = new Set(elements.map(e => e.id));
+  const missing = AVAILABLE_CONTROLS.filter(c => !existingIds.has(c.id));
+
+  if (missing.length === 0) {
+    const opt = document.createElement('option');
+    opt.textContent = 'Todos adicionados';
+    missSel.appendChild(opt);
+    missSel.disabled = true;
+    btnAdd.disabled = true;
+  } else {
+    missSel.disabled = false;
+    btnAdd.disabled = false;
+    missing.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = c.label;
+      missSel.appendChild(opt);
+    });
+  }
 }
 
 function changeResolution(initial = false) {
@@ -253,7 +317,7 @@ function changeResolution(initial = false) {
 }
 
 function fitZoom() {
-  const maxH = window.innerHeight - 80, maxW = window.innerWidth - 410;
+  const maxH = window.innerHeight - 80, maxW = window.innerWidth - 660;
   setZoom(Math.min(maxW / targetW, maxH / targetH));
 }
 
@@ -411,12 +475,23 @@ function updateFromInputs() {
   el.width = newW; el.height = newH; draw();
 }
 
-function addControlPrompt() {
-  const key = prompt('Nome da tecla (Save, Load, Screenshot, SlowMotion, TurboA, TurboB):');
-  if (!key) return;
+function addSelectedMissingControl() {
+  const missSel = document.getElementById('missingControlSelect');
+  const ctrl = AVAILABLE_CONTROLS.find(c => c.id === missSel.value);
+  if (!ctrl) return;
   saveHistory();
-  elements.push({ id: key.trim(), label: `Botão ${key.trim()}`, type: 'button', x: Math.round(targetW / 2 - 60), y: Math.round(targetH / 2 - 60), width: 120, height: 120, color: '#00ffcc' });
-  populateDropdown(); selectElement(elements.length - 1);
+  elements.push({
+    id: ctrl.id,
+    label: ctrl.label,
+    type: ctrl.type,
+    x: Math.round((targetW - ctrl.w) / 2),
+    y: Math.round((targetH - ctrl.h) / 2),
+    width: ctrl.w,
+    height: ctrl.h,
+    color: ctrl.color
+  });
+  populateDropdown();
+  selectElement(elements.length - 1);
 }
 
 function draw() {
@@ -486,29 +561,131 @@ function applySnap(el) {
     if (Math.abs((el.y + el.height) - cy) <= snapDist) { el.y = cy - el.height; activeGuides.push({ axis: 'y', val: cy }); break; }
   }
 }
-canvas.addEventListener('mousedown', (e) => {
-  const rect = canvas.getBoundingClientRect(), mx = (e.clientX - rect.left) / scale, my = (e.clientY - rect.top) / scale;
-  const cur = elements[selectedIdx], handleSize = 25 / scale;
-  if (cur && mx >= cur.x + cur.width - handleSize && mx <= cur.x + cur.width + 10 && my >= cur.y + cur.height - handleSize && my <= cur.y + cur.height + 10) {
-    saveHistory(); isResizing = true; return;
+let isPanningBg = false, panBgMode = false, spacePressed = false;
+let panStartX = 0, panStartY = 0, panOrigX = 0, panOrigY = 0;
+
+function alignBgCenter(axis) {
+  if (!bgImage) return;
+  if (axis === 'H') {
+    bgTransform.x = Math.round((targetW - bgTransform.w) / 2);
+    document.getElementById('bgX').value = bgTransform.x;
   }
+  if (axis === 'V') {
+    bgTransform.y = Math.round((targetH - bgTransform.h) / 2);
+    document.getElementById('bgY').value = bgTransform.y;
+  }
+  draw();
+}
+
+function applyBgSnap() {
+  activeGuides = [];
+  const snapDist = 8;
+  const targetCX = Math.round(targetW / 2);
+  const targetCY = Math.round(targetH / 2);
+  const bgCX = Math.round(bgTransform.x + bgTransform.w / 2);
+  const bgCY = Math.round(bgTransform.y + bgTransform.h / 2);
+
+  // Snap Horizontal (borda esquerda, centro, borda direita)
+  if (Math.abs(bgTransform.x) <= snapDist) {
+    bgTransform.x = 0; activeGuides.push({ axis: 'x', val: 0 });
+  } else if (Math.abs(bgCX - targetCX) <= snapDist) {
+    bgTransform.x = Math.round(targetCX - bgTransform.w / 2); activeGuides.push({ axis: 'x', val: targetCX });
+  } else if (Math.abs((bgTransform.x + bgTransform.w) - targetW) <= snapDist) {
+    bgTransform.x = targetW - bgTransform.w; activeGuides.push({ axis: 'x', val: targetW });
+  }
+
+  // Snap Vertical (topo, centro, base)
+  if (Math.abs(bgTransform.y) <= snapDist) {
+    bgTransform.y = 0; activeGuides.push({ axis: 'y', val: 0 });
+  } else if (Math.abs(bgCY - targetCY) <= snapDist) {
+    bgTransform.y = Math.round(targetCY - bgTransform.h / 2); activeGuides.push({ axis: 'y', val: targetCY });
+  } else if (Math.abs((bgTransform.y + bgTransform.h) - targetH) <= snapDist) {
+    bgTransform.y = targetH - bgTransform.h; activeGuides.push({ axis: 'y', val: targetH });
+  }
+}
+
+function togglePanBgMode() {
+  panBgMode = !panBgMode;
+  const btn = document.getElementById('btnPanBg');
+  btn.textContent = panBgMode ? 'Mover Fundo no Canvas: ON' : 'Mover Fundo no Canvas: OFF';
+  btn.style.background = panBgMode ? '#2e7d32' : '#333';
+  canvas.style.cursor = panBgMode ? 'grab' : 'crosshair';
+}
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+function getCanvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    mx: (clientX - rect.left) / scale,
+    my: (clientY - rect.top) / scale
+  };
+}
+
+function handlePointerDown(e) {
+  if (e.touches && e.touches.length > 1) return; // Ignora pinça multi-touch
+  const { mx, my } = getCanvasCoords(e);
+
+  // Ativa arraste da imagem de fundo (Botão direito, Espaço pressionado ou Modo Touch ON)
+  if (e.button === 2 || spacePressed || panBgMode) {
+    if (!bgImage) return;
+    isPanningBg = true;
+    panStartX = mx;
+    panStartY = my;
+    panOrigX = bgTransform.x;
+    panOrigY = bgTransform.y;
+    canvas.style.cursor = 'grabbing';
+    return;
+  }
+
+  const cur = elements[selectedIdx];
+  const handleSize = (e.touches ? 38 : 25) / scale; // Alça maior para dedos no touch
+  if (cur && mx >= cur.x + cur.width - handleSize && mx <= cur.x + cur.width + 15 &&
+      my >= cur.y + cur.height - handleSize && my <= cur.y + cur.height + 15) {
+    saveHistory();
+    isResizing = true;
+    return;
+  }
+
   for (let i = elements.length - 1; i >= 0; i--) {
     const el = elements[i];
     if (mx >= el.x && mx <= el.x + el.width && my >= el.y && my <= el.y + el.height) {
-      saveHistory(); selectElement(i); isDragging = true; dragOffsetX = Math.round(mx - el.x); dragOffsetY = Math.round(my - el.y); return;
+      saveHistory();
+      selectElement(i);
+      isDragging = true;
+      dragOffsetX = Math.round(mx - el.x);
+      dragOffsetY = Math.round(my - el.y);
+      return;
     }
   }
-});
+}
 
-window.addEventListener('mousemove', (e) => {
-  if (!isDragging && !isResizing) return;
-  const rect = canvas.getBoundingClientRect(), mx = Math.round((e.clientX - rect.left) / scale), my = Math.round((e.clientY - rect.top) / scale), el = elements[selectedIdx];
+function handlePointerMove(e) {
+  if (!isDragging && !isResizing && !isPanningBg) return;
+  if (e.cancelable) e.preventDefault();
+  const { mx, my } = getCanvasCoords(e);
+
+  if (isPanningBg) {
+    bgTransform.x = Math.round(panOrigX + (mx - panStartX));
+    bgTransform.y = Math.round(panOrigY + (my - panStartY));
+    if (!e.altKey) applyBgSnap();
+    document.getElementById('bgX').value = bgTransform.x;
+    document.getElementById('bgY').value = bgTransform.y;
+    draw();
+    return;
+  }
+
+  const rmx = Math.round(mx), rmy = Math.round(my);
+  const el = elements[selectedIdx];
   if (isDragging) {
-    el.x = Math.max(0, Math.min(targetW - el.width, mx - dragOffsetX));
-    el.y = Math.max(0, Math.min(targetH - el.height, my - dragOffsetY));
+    el.x = Math.max(0, Math.min(targetW - el.width, rmx - dragOffsetX));
+    el.y = Math.max(0, Math.min(targetH - el.height, rmy - dragOffsetY));
     if (!e.altKey) applySnap(el);
   } else if (isResizing) {
-    let newW = Math.max(20, Math.min(targetW - el.x, mx - el.x)), newH = Math.max(20, Math.min(targetH - el.y, my - el.y));
+    let newW = Math.max(20, Math.min(targetW - el.x, rmx - el.x));
+    let newH = Math.max(20, Math.min(targetH - el.y, rmy - el.y));
     if (el.id === 'gbaScreen' || el.id === 'gbcScreen') {
       const ratio = el.id === 'gbaScreen' ? (3 / 2) : (10 / 9);
       newH = Math.round(newW / ratio);
@@ -517,11 +694,39 @@ window.addEventListener('mousemove', (e) => {
     el.width = newW; el.height = newH;
   }
   selectElement(selectedIdx);
+}
+
+function handlePointerUp() {
+  isDragging = false;
+  isResizing = false;
+  isPanningBg = false;
+  activeGuides = [];
+  canvas.style.cursor = (panBgMode || spacePressed) ? 'grab' : 'crosshair';
+  draw();
+}
+
+canvas.addEventListener('mousedown', handlePointerDown);
+window.addEventListener('mousemove', handlePointerMove);
+window.addEventListener('mouseup', handlePointerUp);
+
+canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+window.addEventListener('touchmove', handlePointerMove, { passive: false });
+window.addEventListener('touchend', handlePointerUp);
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') {
+    spacePressed = false;
+    if (!panBgMode) canvas.style.cursor = 'crosshair';
+  }
 });
 
-window.addEventListener('mouseup', () => { isDragging = false; isResizing = false; activeGuides = []; draw(); });
-
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
+    e.preventDefault();
+    spacePressed = true;
+    canvas.style.cursor = 'grab';
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
   if (e.key === 'Delete') { e.preventDefault(); deleteSelected(); return; }

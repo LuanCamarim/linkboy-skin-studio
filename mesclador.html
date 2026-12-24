@@ -2,66 +2,142 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Mesclador de Skins Multi-Resolução - Linkboy</title>
+  <title>Linkboy Skin Studio - Mesclador</title>
   <script src="jszip.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; background: #121212; color: #f0f0f0; max-width: 850px; margin: 30px auto; padding: 20px; }
-    .card { background: #1e1e1e; padding: 24px; border-radius: 12px; border: 1px solid #333; }
-    h1 { margin-top: 0; font-size: 1.4rem; color: #4da6ff; }
-    label { display: block; margin-top: 14px; font-weight: 600; font-size: 0.9rem; color: #ccc; }
-    input, button { width: 100%; padding: 10px; margin-top: 6px; border-radius: 6px; border: 1px solid #444; background: #2a2a2a; color: #fff; box-sizing: border-box; }
-    button { background: #0066cc; border: none; font-weight: bold; cursor: pointer; margin-top: 20px; font-size: 1rem; }
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; display: flex; height: 100vh; background: #121212; color: #f0f0f0; overflow: hidden; }
+    .sidebar { width: 310px; background: #1e1e1e; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    #leftSidebar { border-right: 1px solid #333; }
+    #rightSidebar { border-left: 1px solid #333; }
+    h2 { margin: 0; font-size: 1.15rem; color: #4da6ff; }
+    label { font-size: 0.78rem; color: #aaa; font-weight: bold; display: block; margin-bottom: 3px; }
+    input, button { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #444; background: #2a2a2a; color: #fff; font-size: 0.86rem; }
+    button { background: #0066cc; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; }
     button:hover { background: #0052a3; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    #previewGrid { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; justify-content: center; }
-    .preview-item { background: #151515; border: 1px solid #383838; border-radius: 8px; padding: 10px; text-align: center; }
+    .box-editor { background: #252525; padding: 10px; border-radius: 8px; border: 1px solid #383838; }
+    #workspace { flex: 1; background: #0a0a0a; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+    #emptyState { text-align: center; color: #555; max-width: 360px; }
+    #previewGrid { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; align-items: flex-start; width: 100%; }
+    .preview-item { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 10px; text-align: center; }
     .preview-item span { display: block; font-size: 0.82rem; color: #ffcc00; font-weight: bold; margin-bottom: 8px; }
-    .preview-item small { display: block; font-size: 0.72rem; color: #888; margin-top: 4px; }
-    .preview-item canvas { border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.6); max-height: 240px; width: auto; }
-    #log { margin-top: 18px; padding: 12px; background: #000; border-radius: 6px; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; color: #00ff88; min-height: 60px; }
+    .preview-item small { display: block; font-size: 0.72rem; color: #888; margin-top: 6px; word-break: break-all; max-width: 220px; }
+    .preview-item canvas { border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.6); max-height: 250px; width: auto; }
+    .badge-grid { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+    .res-badge { padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; background: #262626; color: #777; border: 1px solid #383838; }
+    .res-badge.ok { background: #1b4322; color: #69f0ae; border-color: #2e7d32; }
+    #log { flex: 1; padding: 10px; background: #000; border-radius: 6px; font-family: monospace; font-size: 0.78rem; white-space: pre-wrap; color: #00ff88; overflow-y: auto; border: 1px solid #2a2a2a; min-height: 100px; }
+    @media (max-width: 900px) {
+      body { flex-direction: column; height: auto; overflow-y: auto; }
+      .sidebar { width: 100%; border: none; border-bottom: 1px solid #333; }
+      #workspace { min-height: 50vh; }
+    }
   </style>
 </head>
 <body>
 
-<div class="card">
-  <div style="display:flex; gap:8px; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid #333;">
-    <a href="index.html" style="padding:8px 14px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.85rem; font-weight:bold;">← Voltar ao Editor Visual</a>
-    <a href="mesclador.html" style="padding:8px 14px; background:#0066cc; color:#fff; text-decoration:none; border-radius:6px; font-size:0.85rem; font-weight:bold;">Mesclar ZIPs</a>
-    <a href="galeria.html" style="padding:8px 14px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.85rem; font-weight:bold;">Galeria</a>
+<div id="leftSidebar" class="sidebar">
+  <div style="display:flex; gap:6px; margin-bottom:4px; padding-bottom:10px; border-bottom:1px solid #333;">
+    <a href="index.html" style="flex:1; text-align:center; padding:6px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.8rem; font-weight:bold;">Editor</a>
+    <a href="mesclador.html" style="flex:1; text-align:center; padding:6px; background:#0066cc; color:#fff; text-decoration:none; border-radius:6px; font-size:0.8rem; font-weight:bold;">Mesclar</a>
+    <a href="galeria.html" style="flex:1; text-align:center; padding:6px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.8rem; font-weight:bold;">Galeria</a>
   </div>
-
-  <h1>Mesclador de Pacotes (.LBSKIN / .ZIP) - Linkboy</h1>
-  <p style="font-size:0.9rem; color:#aaa;">Selecione 2 ou mais arquivos de skins para visualizar os layouts e unir em um único pacote.</p>
-
-  <div class="grid-2">
-    <div><label>Nome Final da Skin</label><input type="text" id="finalName" value="Minha Skin Completa"></div>
-    <div><label>Autor</label><input type="text" id="finalAuthor" value="Criador"></div>
+  <h2>Mesclador Multi-Tela</h2>
+  <p style="margin:0; font-size:0.8rem; color:#999;">Una pacotes individuais (.lbskin) em um único arquivo universal.</p>
+  <div class="box-editor">
+    <label>1. Selecionar Pacotes (.LBSKIN / .ZIP)</label>
+    <input type="file" id="zipFiles" accept=".lbskin,.zip" multiple onchange="renderPreviews()">
   </div>
-
-  <label>Selecione os arquivos .LBSKIN / .ZIP das skins:</label>
-  <input type="file" id="zipFiles" accept=".lbskin,.zip" multiple onchange="renderPreviews()">
-
-  <div id="previewGrid"></div>
-  <button type="button" id="btnRefSheet" style="display:none; background:#2e7d32; margin-top:12px;" onclick="downloadReferenceSheet()">Baixar Imagem de Referência 16:9 (1920x1080)</button>
-
-  <button onclick="mergeZips()">Juntar Tudo e Baixar Pacote Único (.LBSKIN)</button>
-  <div id="log">Aguardando arquivos...</div>
+  <div class="box-editor">
+    <label>2. Metadados do Pacote Final</label>
+    <div style="margin-top:6px;"><label>Nome Final da Skin</label><input type="text" id="finalName" value="Minha Skin Completa"></div>
+    <div style="margin-top:8px;"><label>Autor</label><input type="text" id="finalAuthor" value="Criador"></div>
+  </div>
+  <button type="button" id="btnRefSheet" style="display:none; background:#2e7d32;" onclick="downloadReferenceSheet()">Baixar Referência 16:9 (.PNG)</button>
+  <button type="button" style="margin-top:auto;" onclick="mergeZips()">Juntar e Baixar (.LBSKIN)</button>
 </div>
 
+<div id="workspace">
+  <div id="emptyState">
+    <h3 style="color:#777; margin-bottom:6px;">Nenhum pacote selecionado</h3>
+    <p style="font-size:0.85rem;">Selecione 2 ou mais arquivos .lbskin na barra esquerda para visualizar os layouts lado a lado.</p>
+  </div>
+  <div id="previewGrid"></div>
+</div>
+
+<div id="rightSidebar" class="sidebar">
+  <div style="padding-bottom:8px; border-bottom:1px solid #333;">
+    <strong style="font-size:0.95rem; color:#ffcc00;">Cobertura & Status</strong>
+    <div id="coverageSummary" style="font-size:0.78rem; color:#aaa; margin-top:2px;">Aguardando arquivos...</div>
+  </div>
+  <div id="coverageBadges" class="badge-grid"></div>
+  <label style="margin-top:6px;">Log de Processamento</label>
+  <div id="log">Pronto para mesclar.</div>
+</div>
 <script>
 const logEl = document.getElementById('log');
-function log(msg) { logEl.textContent += '\n' + msg; }
-
+function log(msg) { logEl.textContent += '\n' + msg; logEl.scrollTop = logEl.scrollHeight; }
 let loadedBgImages = [];
+
+const TARGET_FORMATS = [
+  { key: '1080x1920', label: '16:9 Retrato (1080x1920)' },
+  { key: '1920x1080', label: '16:9 Paisagem (1920x1080)' },
+  { key: '1080x2400', label: '20:9 Retrato (1080x2400)' },
+  { key: '2400x1080', label: '20:9 Paisagem (2400x1080)' },
+  { key: '1080x2520', label: '21:9 Retrato (1080x2520)' },
+  { key: '2520x1080', label: '21:9 Paisagem (2520x1080)' },
+  { key: '1200x1920', label: '16:10 Retrato (1200x1920)' },
+  { key: '1920x1200', label: '16:10 Paisagem (1920x1200)' },
+  { key: '1536x2048', label: '4:3 Retrato (1536x2048)' },
+  { key: '2048x1536', label: '4:3 Paisagem (2048x1536)' }
+];
+
+function updateCoverageBadges(foundSet) {
+  const badgesEl = document.getElementById('coverageBadges');
+  badgesEl.innerHTML = '';
+  TARGET_FORMATS.forEach(fmt => {
+    const hasIt = foundSet.has(fmt.key);
+    const span = document.createElement('span');
+    span.className = 'res-badge' + (hasIt ? ' ok' : '');
+    span.textContent = (hasIt ? '✓ ' : '• ') + fmt.label;
+    badgesEl.appendChild(span);
+  });
+  foundSet.forEach(res => {
+    if (!TARGET_FORMATS.some(f => f.key === res)) {
+      const span = document.createElement('span');
+      span.className = 'res-badge ok';
+      span.textContent = `✓ Extra (${res})`;
+      badgesEl.appendChild(span);
+    }
+  });
+  if (foundSet.size === 0) {
+    document.getElementById('coverageSummary').textContent = 'Nenhum layout carregado';
+    return;
+  }
+  const hasPortrait = loadedBgImages.some(it => it.height > it.width);
+  const hasLandscape = loadedBgImages.some(it => it.width > it.height);
+  let tip = `${foundSet.size} resolução(ões) pronta(s)`;
+  if (hasPortrait && !hasLandscape) tip += ' • Falta Paisagem!';
+  else if (!hasPortrait && hasLandscape) tip += ' • Falta Retrato!';
+  document.getElementById('coverageSummary').textContent = tip;
+}
 
 async function renderPreviews() {
   const files = document.getElementById('zipFiles').files;
   const grid = document.getElementById('previewGrid');
+  const empty = document.getElementById('emptyState');
   const btnRef = document.getElementById('btnRefSheet');
-  grid.innerHTML = '';
-  loadedBgImages = [];
-  btnRef.style.display = 'none';
-  if (!files.length) return;
+  grid.innerHTML = ''; loadedBgImages = []; btnRef.style.display = 'none';
+
+  if (!files.length) {
+    empty.style.display = 'block';
+    updateCoverageBadges(new Set());
+    return;
+  }
+
+  empty.style.display = 'none';
+  let metadataFilled = false;
+  const previewedResolutions = new Set();
 
   for (const file of files) {
     try {
@@ -70,7 +146,17 @@ async function renderPreviews() {
       if (!infoEntry) continue;
       const info = JSON.parse(await infoEntry.async('string'));
 
+      if (!metadataFilled) {
+        if (info.name) document.getElementById('finalName').value = info.name;
+        if (info.author) document.getElementById('finalAuthor').value = info.author;
+        metadataFilled = true;
+      }
+
       for (const meta of (info.layouts || [])) {
+        const resKey = `${meta.width}x${meta.height}`;
+        if (previewedResolutions.has(resKey)) continue;
+        previewedResolutions.add(resKey);
+
         const layoutEntry = zip.file(new RegExp(meta.file + '$', 'i'))[0];
         if (!layoutEntry) continue;
         const layout = JSON.parse(await layoutEntry.async('string'));
@@ -80,36 +166,30 @@ async function renderPreviews() {
         card.innerHTML = `<span>${meta.width} x ${meta.height}</span>`;
 
         const canvas = document.createElement('canvas');
-        const scale = 240 / Math.max(meta.width, meta.height);
+        const scale = 250 / Math.max(meta.width, meta.height);
         canvas.width = Math.round(meta.width * scale);
         canvas.height = Math.round(meta.height * scale);
         const ctx = canvas.getContext('2d');
 
-        // Fundo
         if (layout.overlays && layout.overlays.length > 0) {
           const bgEntry = zip.file(new RegExp(layout.overlays[0].file + '$', 'i'))[0];
           if (bgEntry) {
             const blob = await bgEntry.async('blob');
             const img = await new Promise(res => {
-              const i = new Image();
-              i.onload = () => res(i);
-              i.src = URL.createObjectURL(blob);
+              const i = new Image(); i.onload = () => res(i); i.src = URL.createObjectURL(blob);
             });
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             loadedBgImages.push({ img, width: meta.width, height: meta.height });
           }
         } else {
-          ctx.fillStyle = '#222';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#222'; ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
 
-        // Desenha telas e controles
         const drawBox = (box, color) => {
           if (!box) return;
           ctx.fillStyle = color + '44';
           ctx.fillRect(box.x * scale, box.y * scale, box.width * scale, box.height * scale);
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = color; ctx.lineWidth = 1.5;
           ctx.strokeRect(box.x * scale, box.y * scale, box.width * scale, box.height * scale);
         };
 
@@ -118,71 +198,48 @@ async function renderPreviews() {
         (layout.controls || []).forEach(c => drawBox(c.frame, '#ffaa00'));
 
         card.appendChild(canvas);
-        const sub = document.createElement('small');
-        sub.textContent = file.name;
-        card.appendChild(sub);
-
+        const sub = document.createElement('small'); sub.textContent = file.name; card.appendChild(sub);
         grid.appendChild(card);
       }
-    } catch (e) {
-      console.error(e);
-    }
+    } catch (e) { console.error(e); }
   }
-  if (loadedBgImages.length > 0) {
-    document.getElementById('btnRefSheet').style.display = 'block';
-  }
-}
 
+  updateCoverageBadges(previewedResolutions);
+  if (loadedBgImages.length > 0) btnRef.style.display = 'block';
+}
 function downloadReferenceSheet() {
   if (!loadedBgImages.length) return;
-
-  const sheetW = 1920;
-  const sheetH = 1080;
-  const pad = 40;
-  const gap = 30;
-  const labelH = 32;
+  const sheetW = 1920, sheetH = 1080, pad = 40, gap = 30, labelH = 32;
   const count = loadedBgImages.length;
-
-  // Encontra a grade (colunas x linhas) que maximiza o tamanho das imagens dentro de 1920x1080
   let bestLayout = null;
+
   for (let cols = 1; cols <= count; cols++) {
     const rows = Math.ceil(count / cols);
     const cellW = (sheetW - pad * 2 - gap * (cols - 1)) / cols;
     const cellH = (sheetH - pad * 2 - gap * (rows - 1)) / rows - labelH;
     if (cellH <= 0) continue;
-
     let minScale = Infinity;
     loadedBgImages.forEach(it => {
       const s = Math.min(cellW / it.width, cellH / it.height);
       if (s < minScale) minScale = s;
     });
-
-    if (!bestLayout || minScale > bestLayout.scale) {
-      bestLayout = { cols, rows, cellW, cellH, scale: minScale };
-    }
+    if (!bestLayout || minScale > bestLayout.scale) bestLayout = { cols, rows, cellW, cellH, scale: minScale };
   }
 
   const sheet = document.createElement('canvas');
-  sheet.width = sheetW;
-  sheet.height = sheetH;
+  sheet.width = sheetW; sheet.height = sheetH;
   const ctx = sheet.getContext('2d');
-
-  ctx.fillStyle = '#121212';
-  ctx.fillRect(0, 0, sheetW, sheetH);
+  ctx.fillStyle = '#121212'; ctx.fillRect(0, 0, sheetW, sheetH);
 
   const { cols, rows, cellW, cellH } = bestLayout;
   const totalGridH = rows * (cellH + labelH) + (rows - 1) * gap;
   const startY = (sheetH - totalGridH) / 2;
 
   loadedBgImages.forEach((it, idx) => {
-    const r = Math.floor(idx / cols);
-    const c = idx % cols;
-
-    // Centraliza a última linha caso tenha menos itens que o número de colunas
+    const r = Math.floor(idx / cols), c = idx % cols;
     const itemsInThisRow = (r === rows - 1) ? (count - r * cols) : cols;
     const rowWidth = itemsInThisRow * cellW + (itemsInThisRow - 1) * gap;
     const rowStartX = (sheetW - rowWidth) / 2;
-
     const boxX = rowStartX + c * (cellW + gap);
     const boxY = startY + r * (cellH + labelH + gap);
 
@@ -193,10 +250,7 @@ function downloadReferenceSheet() {
     const drawY = Math.round(boxY + (cellH - drawH) / 2);
 
     ctx.drawImage(it.img, drawX, drawY, drawW, drawH);
-
-    ctx.fillStyle = '#cccccc';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.textAlign = 'center';
+    ctx.fillStyle = '#cccccc'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(`${it.width}x${it.height}`, drawX + drawW / 2, drawY + drawH + 24);
   });
 
@@ -226,19 +280,14 @@ async function mergeZips() {
       const zip = await JSZip.loadAsync(file);
       const infoEntry = zip.file(/info\.json$/i)[0];
       if (!infoEntry) { log(`  [Aviso] info.json ausente em ${file.name}, pulando.`); continue; }
-
       const info = JSON.parse(await infoEntry.async('string'));
 
       for (const layoutMeta of (info.layouts || [])) {
         const resKey = `${layoutMeta.width}x${layoutMeta.height}`;
-        if (addedResolutions.has(resKey)) {
-          log(`  [Aviso] Resolução ${resKey} duplicada ignorada.`);
-          continue;
-        }
+        if (addedResolutions.has(resKey)) { log(`  [Aviso] Resolução ${resKey} duplicada ignorada.`); continue; }
 
         const layoutEntry = zip.file(new RegExp(layoutMeta.file + '$', 'i'))[0];
         if (!layoutEntry) continue;
-
         const layoutData = JSON.parse(await layoutEntry.async('string'));
         const newLayoutFile = `layout-${resKey}.json`;
         const newBgFile = `background-${resKey}.png`;
@@ -262,13 +311,7 @@ async function mergeZips() {
 
     if (mergedLayouts.length === 0) throw new Error('Nenhum layout válido encontrado.');
 
-    const finalInfo = {
-      id: `linkboy.skins.${safeId}`,
-      name: name,
-      author: author,
-      layouts: mergedLayouts
-    };
-
+    const finalInfo = { id: `linkboy.skins.${safeId}`, name: name, author: author, layouts: mergedLayouts };
     outZip.file('info.json', JSON.stringify(finalInfo, null, 2));
     log('\nGerando pacote unificado...');
 
@@ -278,10 +321,10 @@ async function mergeZips() {
     a.download = `${safeId}_pacote_completo.lbskin`;
     a.click();
     log(`Sucesso! ${mergedLayouts.length} resoluções unidas.`);
-  } catch (err) {
-    log('ERRO: ' + err.message);
-  }
+  } catch (err) { log('ERRO: ' + err.message); }
 }
+
+updateCoverageBadges(new Set());
 </script>
 </body>
 </html>
