@@ -1,34 +1,42 @@
 # 🎮 Linkboy Skin Studio
 
-Ferramenta web gratuita e open-source para criar, editar, testar e empacotar skins personalizadas (`.lbskin`) para o emulador **Linkboy** (GBA / GBC) diretamente no navegador.
+**Criador, Mesclador e Galeria Comunitária de Skins para o emulador Linkboy.**  
+*Visual Skin Creator, Multi-Screen Merger & Community Gallery for the Linkboy emulator.*
 
-*Free and open-source web tool to create, edit, preview, and package custom skins (`.lbskin`) for the **Linkboy** emulator (GBA / GBC) directly in the browser.*
+🔗 **Acesse a ferramenta online / Live App:**  
+👉 **[https://github.io](https://github.io)**
 
 ---
 
 ## ✨ Recursos / Features
 
-* **Editor Visual Interativo (`index.html`):**
-  * Abra arquivos `.lbskin` / `.zip` existentes ou crie do zero com qualquer imagem de fundo.
-  * **Simulador de Tela:** Teste o enquadramento com uma tela simulada ou carregue uma captura de tela real de jogo.
-  * **Linhas-Guia Magnéticas (Snap):** Alinhamento automático com o centro da tela e bordas de outros botões (segure `Alt` para mover livremente).
-  * **Precisão e Histórico:** Mova com as setas (`1px` ou `Shift + Setas` para `10px`), desfaça ações (`Ctrl + Z`) e remova botões extras (`Delete`).
-  * **Trava de Proporção:** Mantém a proporção original das telas de **GBA (3:2)** e **GBC (10:9)** sem distorção.
-* **Mesclador Multi-Resolução (`mesclador.html`):**
-  * Una vários arquivos `.lbskin` (ex: Retrato + Paisagem + Tablets) em um único pacote universal.
-  * Gere uma **Imagem de Referência** com todos os fundos organizados automaticamente em grade.
+### 🎨 1. Editor Visual (`index.html`)
+* **Multi-Resolução:** Suporte nativo para telas `16:9`, `20:9`, `21:9`, `16:10` e `4:3` (Retrato e Paisagem).
+* **Telas & Molduras (Frames):** Encaixe automático e proporcional entre **GBA (3:2)** e **GBC (10:9)** com molduras oficiais embutidas ou customizadas (`.png`) e recorte transparente automático.
+* **Botões Personalizados:** Carregue imagens PNG transparentes individuais para cada botão sem distorção.
+* **Alinhamento em Grupo & Régua:** Segure `Shift + Clique` para selecionar vários botões, alinhar alturas e distribuir espaçamento uniforme em pixels (`px`).
+* **Auto-Save Local:** Salvamento automático no navegador (`IndexedDB`) para nunca perder o rascunho acidentalmente.
+* **Tema Claro/Escuro & Idioma:** Alternância instantânea entre **Português** e **English**, e modo **Claro / Escuro**.
+
+### 🧩 2. Mesclador Multi-Tela (`mesclador.html`)
+* **Pacote Universal:** Una vários arquivos `.lbskin` individuais (ex: Retrato + Paisagem + Tablet) em um único pacote `.lbskin` completo.
+* **Painel de Cobertura:** Verifique quais proporções de tela já estão incluídas no pacote final.
+* **Folha de Referência 16:9:** Gere e baixe automaticamente uma imagem de apresentação (`1920x1080`) com todos os layouts lado a lado para publicar na Galeria.
+
+### 🖼️ 3. Galeria da Comunidade (`galeria.html`)
+* Explore, visualize em tela cheia e baixe pacotes `.lbskin` prontos criados pela comunidade.
 
 ---
 
-## 🎨 Galeria de Skins da Comunidade (`/skins`)
+## 🤝 Como publicar sua skin na Galeria / How to submit your skin
 
-Quer compartilhar sua skin com outros jogadores?
-1. Crie uma pasta com o nome da sua skin dentro de `/skins` (ex: `/skins/pearl-blue/`).
-2. Adicione o arquivo final `.lbskin` e a **Imagem de Referência** gerada pelo Mesclador.
-3. Abra um **Pull Request** neste repositório!
+1. Crie suas skins no **Editor** e una as orientações (Retrato e Paisagem) no **Mesclador**.
+2. Baixe o pacote final **`.lbskin`** e a **Imagem de Referência 16:9 (`.png`)**.
+3. Crie uma pasta em `skins/nome-da-sua-skin/` neste repositório contendo esses dois arquivos.
+4. Abra um **Pull Request** — assim que aprovado, sua skin aparecerá automaticamente na Galeria!
 
 ---
 
 ## 📄 Licença / License
 
-Distribuído sob a licença **MIT**. Veja `LICENSE` para mais informações.
+Projeto aberto para a comunidade de emulação. Sinta-se à vontade para criar, compartilhar e contribuir com novas skins!
