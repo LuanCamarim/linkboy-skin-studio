@@ -95,27 +95,40 @@ let allSkins = [];
 async function loadCommunitySkins() {
   const container = document.getElementById('galleryContainer');
   try {
+    // 1. Tenta carregar o catálogo instantâneo skins.json (sem limite de requisições)
+    const localRes = await fetch('skins.json?v=' + Date.now());
+    if (localRes.ok) {
+      const items = await localRes.json();
+      allSkins = items.map(it => ({
+        name: it.folder,
+        officialName: it.name,
+        author: it.author,
+        skinFile: { url: it.skinUrl, filename: it.filename },
+        imgFile: it.imgUrl
+      }));
+      renderCards(allSkins);
+      return;
+    }
+  } catch (e) {}
+
+  // 2. Fallback: consulta a árvore do GitHub caso skins.json não exista
+  try {
     const apiUrl = `https://${API_HOST}/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
     const res = await fetch(apiUrl);
-    if (!res.ok) throw new Error('Não foi possível consultar a API do GitHub.');
+    if (!res.ok) throw new Error('Limite temporário da API do GitHub (HTTP ' + res.status + ').');
     const data = await res.json();
 
     const folders = {};
-    (data.tree || []).forEach(item => {
+    (data.tree || new Array()).forEach(item => {
       if (item.type === 'blob' && item.path.startsWith('skins/')) {
         const parts = item.path.split('/');
         if (parts.length >= 3) {
-          const folderName = parts[1];
+          const folderName = parts.at(1);
           if (!folders[folderName]) folders[folderName] = { name: folderName, skinFile: null, imgFile: null };
-
           const lower = item.path.toLowerCase();
           const rawUrl = `https://${RAW_HOST}/${OWNER}/${REPO}/${BRANCH}/${encodeURI(item.path)}`;
-
-          if (lower.endsWith('.lbskin') || lower.endsWith('.zip')) {
-            folders[folderName].skinFile = { url: rawUrl, filename: parts[parts.length - 1] };
-          } else if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.webp')) {
-            folders[folderName].imgFile = rawUrl;
-          }
+          if (lower.endsWith('.lbskin') || lower.endsWith('.zip')) folders[folderName].skinFile = { url: rawUrl, filename: parts.at(-1) };
+          else if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.webp')) folders[folderName].imgFile = rawUrl;
         }
       }
     });
@@ -139,7 +152,7 @@ function renderCards(list) {
   container.innerHTML = '';
 
   list.forEach(skin => {
-    const fallbackName = skin.name.replace(/[-_]/g, ' ');
+    const fallbackName = skin.officialName || skin.name.replace(/[-_]/g, ' ');
     const card = document.createElement('div');
     card.className = 'card';
 
@@ -152,7 +165,7 @@ function renderCards(list) {
       <div class="card-body">
         <div>
           <h3 class="card-title" data-title>${fallbackName}</h3>
-          <div class="card-meta" data-author style="color:#4da6ff; font-weight:600; margin-top:4px;">Autor: ...</div>
+          <div class="card-meta" data-author style="color:#4da6ff; font-weight:600; margin-top:4px;">${skin.author ? 'Autor: ' + skin.author : 'Autor: ...'}</div>
           <div class="card-meta">Arquivo: ${skin.skinFile.filename}</div>
         </div>
         <a href="${skin.skinFile.url}" download="${skin.skinFile.filename}" class="btn-download">Baixar .LBSKIN</a>

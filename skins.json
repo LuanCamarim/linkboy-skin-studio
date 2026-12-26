@@ -1,0 +1,74 @@
+[
+  {
+    "folder": "classic-cobalt",
+    "name": "Classic Cobalt",
+    "author": "Pixel Respawn",
+    "skinUrl": "skins/classic-cobalt/classic-cobalt.lbskin",
+    "filename": "classic-cobalt.lbskin",
+    "imgUrl": "skins/classic-cobalt/classic_cobalt_referencia_16x9.png"
+  },
+  {
+    "folder": "classic-flame_red",
+    "name": "Classic Flame Red",
+    "author": "Pixel Respawn",
+    "skinUrl": "skins/classic-flame_red/classic-flame_red.lbskin",
+    "filename": "classic-flame_red.lbskin",
+    "imgUrl": "skins/classic-flame_red/classic_flame_red_referencia_16x9.png"
+  },
+  {
+    "folder": "classic-indigo",
+    "name": "Classic Indigo",
+    "author": "Pixel Respawn",
+    "skinUrl": "skins/classic-indigo/classic-indigo.lbskin",
+    "filename": "classic-indigo.lbskin",
+    "imgUrl": "skins/classic-indigo/classic_indigo_referencia_16x9.png"
+  },
+  {
+    "folder": "classic-onyx",
+    "name": "Classic Onyx",
+    "author": "Pixel Respawn",
+    "skinUrl": "skins/classic-onyx/classic-onyx.lbskin",
+    "filename": "classic-onyx.lbskin",
+    "imgUrl": "skins/classic-onyx/classic_onyx_referencia_16x9.png"
+  },
+  {
+    "folder": "classic-pearl_blue",
+    "name": "Classic Pearl Blue",
+    "author": "Pixel Respawn",
+    "skinUrl": "skins/classic-pearl_blue/classic-pearl_blue.lbskin",
+    "filename": "classic-pearl_blue.lbskin",
+    "imgUrl": "skins/classic-pearl_blue/classic_pearl_blue_referencia_16x9.png"
+  },
+  {
+    "folder": "classic-pearl_pink",
+    "name": "Classic Pearl Pink",
+    "author": "Pixel Respawn",
+    "skinUrl": "skins/classic-pearl_pink/classic-pearl_pink.lbskin",
+    "filename": "classic-pearl_pink.lbskin",
+    "imgUrl": "skins/classic-pearl_pink/classic_pearl_pink_referencia_16x9.png"
+  },
+  {
+    "folder": "classic-platinum",
+    "name": "Classic Platinum",
+    "author": "Pixel Respawn",
+    "skinUrl": "skins/classic-platinum/classic-platinum.lbskin",
+    "filename": "classic-platinum.lbskin",
+    "imgUrl": "skins/classic-platinum/classic_platinum_referencia_16x9.png"
+  },
+  {
+    "folder": "sky",
+    "name": "sky",
+    "author": "camarim",
+    "skinUrl": "skins/sky/sky_pacote_completo.lbskin",
+    "filename": "sky_pacote_completo.lbskin",
+    "imgUrl": "skins/sky/sky_referencia_16x9.png"
+  },
+  {
+    "folder": "venom",
+    "name": "Spider - Venon",
+    "author": "camarim",
+    "skinUrl": "skins/venom/spider___venon_pacote_completo (2).lbskin",
+    "filename": "spider___venon_pacote_completo (2).lbskin",
+    "imgUrl": "skins/venom/spider___venon_referencia_16x9 (1).png"
+  }
+]
