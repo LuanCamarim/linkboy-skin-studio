@@ -1,3 +1,5 @@
+<p align="center"><img src="favicon.png" width="96" alt="Linkboy Skin Studio Icon"></p>
+
 # 🎮 Linkboy Skin Studio
 
 **Criador, Mesclador e Galeria Comunitária de Skins para o emulador Linkboy.**  
@@ -34,6 +36,14 @@
 2. Baixe o pacote final **`.lbskin`** e a **Imagem de Referência 16:9 (`.png`)**.
 3. Crie uma pasta em `skins/nome-da-sua-skin/` neste repositório contendo esses dois arquivos.
 4. Abra um **Pull Request** — assim que aprovado, sua skin aparecerá automaticamente na Galeria!
+
+---
+
+## 🙌 Créditos / Credits
+
+* **Emulador Linkboy / Linkboy Emulator:** Desenvolvido por **Zhenhua Zhang** (*Linkboy* GBA/GBC Emulator — [Google Play](https://google.com "Linkboy GBA Emulator Google Play")).
+* **Idealização & Projeto / Concept & Lead:** **Luan Camarim**
+* **Assistência de Código & UI / Code & UI Assistance:** **Google Gemini**
 
 ---
 
