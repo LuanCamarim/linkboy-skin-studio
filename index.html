@@ -34,6 +34,7 @@
     .hint { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); padding: 6px 14px; border-radius: 20px; font-size: 0.76rem; color: #ccc; pointer-events: none; white-space: nowrap; }
   </style>
   <script src="ui.js"></script>
+  <script src="frames.js"></script>
 </head>
 <body>
 
@@ -44,7 +45,10 @@
     <a href="galeria.html" style="flex:1; text-align:center; padding:6px; background:#2a2a2a; color:#ccc; text-decoration:none; border-radius:6px; font-size:0.8rem; font-weight:bold;">Galeria</a>
   </div>
 
-  <h2>Linkboy Skin Studio</h2>
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h2>Linkboy Skin Studio</h2>
+    <button type="button" class="danger" style="width:auto; padding:4px 8px; font-size:0.75rem;" onclick="resetProject()">🗑️ Resetar</button>
+  </div>
 
   <div class="box-editor">
     <label>1. Abrir Skin Pronta (.LBSKIN / .ZIP)</label>
@@ -56,8 +60,8 @@
   </div>
 
   <div class="grid-2">
-    <div><label>Nome da Skin</label><input type="text" id="skinName" value="Minha Skin"></div>
-    <div><label>Autor</label><input type="text" id="skinAuthor" value="Criador"></div>
+    <div><label>Nome da Skin</label><input type="text" id="skinName" value="Minha Skin" oninput="scheduleAutoSave()"></div>
+    <div><label>Autor</label><input type="text" id="skinAuthor" value="Criador" oninput="scheduleAutoSave()"></div>
   </div>
 
   <div>
@@ -74,6 +78,35 @@
       <option value="1536x2048">1536 x 2048 (Tablet 4:3 Retrato)</option>
       <option value="2048x1536">2048 x 1536 (Tablet 4:3 Paisagem)</option>
     </select>
+  </div>
+
+  <div class="box-editor" id="frameBox">
+    <h3 style="color:#4da6ff;">Telas & Frame (1 por vez)</h3>
+    <div style="margin-bottom:6px;">
+      <label>Tela Prioritária (Principal)</label>
+      <select id="priorityScreenSelect" onchange="applyScreenPriority()">
+        <option value="gbaScreen">GBA Principal (GBC encaixa dentro)</option>
+        <option value="gbcScreen">GBC Principal (GBA encaixa dentro)</option>
+        <option value="free">Livre (Telas Independentes)</option>
+      </select>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label>Frame da Moldura</label>
+        <select id="framePresetSelect" onchange="applyPresetFrame()">
+          <option value="none">Sem Frame</option>
+          <option value="frames/gba_preto.png">GBA Preto (3:2)</option>
+          <option value="frames/gba_cinza.png">GBA Cinza (3:2)</option>
+          <option value="frames/gbc_preto.png">GBC Preto (10:9)</option>
+          <option value="frames/gbc_cinza.png">GBC Cinza (10:9)</option>
+        </select>
+      </div>
+      <div>
+        <label>Frame Customizado</label>
+        <button type="button" class="secondary" onclick="document.getElementById('customFrameInput').click()">🖼️ Abrir PNG</button>
+        <input type="file" id="customFrameInput" accept="image/*" style="display:none" onchange="loadCustomFrame(event)">
+      </div>
+    </div>
   </div>
 
   <div class="box-editor">
@@ -99,6 +132,15 @@
       <button type="button" class="secondary" onclick="alignBgCenter('V')">Alinh. Vertical</button>
     </div>
     <button type="button" id="btnPanBg" class="secondary" style="margin-top:6px;" onclick="togglePanBgMode()">Mover Livremente: OFF</button>
+    <div style="margin-top:6px;">
+      <label>Recorte Transparente da Tela</label>
+      <select id="screenCutoutMode" onchange="scheduleAutoSave()">
+        <option value="union">Recortar União (GBA + GBC)</option>
+        <option value="gba">Recortar Apenas GBA (3:2)</option>
+        <option value="gbc">Recortar Apenas GBC (10:9)</option>
+        <option value="none">Não Recortar (Fundo já tem furo)</option>
+      </select>
+    </div>
   </div>
 </div>
 
@@ -144,6 +186,19 @@
     </div>
   </div>
 
+  <div class="box-editor" id="multiBox" style="display:none; border-color:#00e5ff; background:#18262b;">
+    <h3 id="multiTitle" style="color:#00e5ff;">Grupo (0)</h3>
+    <div class="grid-2">
+      <button type="button" class="secondary" onclick="alignGroupY('top')">Alinhar Topo (Y)</button>
+      <button type="button" class="secondary" onclick="alignGroupY('center')">Alinhar Centro (Y)</button>
+    </div>
+    <div class="grid-2" style="margin-top:6px;">
+      <button type="button" class="secondary" onclick="distributeGroupH()">Distribuir Igual</button>
+      <button type="button" class="secondary" onclick="setFixedSpacingH()">Espaço Fixo (px)</button>
+    </div>
+    <button type="button" class="secondary" style="margin-top:6px;" onclick="centerGroupOnScreen()">Centralizar Grupo</button>
+  </div>
+
   <div class="box-editor" id="inspector">
     <h3 id="selectedTitle">Editando: Tela GBA</h3>
     <div class="grid-2">
@@ -163,8 +218,7 @@
       </div>
       <input type="file" id="ctrlImgInput" accept="image/*" style="display:none" onchange="loadControlImage(event)">
     </div>
-    <div class="grid-2" style="margin-top:6px;">
-      <button type="button" class="secondary" onclick="syncScreens()">GBC ↔ GBA</button>
+    <div id="btnArtControls" style="margin-top:6px; display:none;"><div class="grid-2"><button type="button" class="secondary" onclick="document.getElementById('ctrlImgInput').click()">Imagem Botão</button><button type="button" class="secondary" onclick="clearControlImage()">Limpar Imagem</button></div><input type="file" id="ctrlImgInput" accept="image/*" style="display:none" onchange="loadControlImage(event)"></div><div class="grid-2" style="margin-top:6px;"><button type="button" class="secondary" onclick="syncScreens()">GBC ↔ GBA</button>
       <button type="button" class="danger" onclick="deleteSelected()">Remover</button>
     </div>
   </div>
@@ -177,7 +231,103 @@ const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 
 let targetW = 1080, targetH = 2400, scale = 0.35;
-let bgImage = null, gamePreviewImg = null, showMockGame = false;
+let bgImage = null, gamePreviewImg = null, showMockGame = false, activeScreenFrame = null;
+
+function detectTransparentHole(img) {
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const cx = c.getContext('2d'); cx.drawImage(img, 0, 0);
+  const data = cx.getImageData(0, 0, w, h).data;
+  const isHole = (x, y) => {
+    const idx = (y * w + x) * 4;
+    return data.at(idx + 3) < 40 || (data.at(idx) > 245 && data.at(idx + 1) > 245 && data.at(idx + 2) > 245);
+  };
+  const midX = Math.floor(w / 2), midY = Math.floor(h / 2);
+  let minX = midX, maxX = midX, minY = midY, maxY = midY;
+  while (minX > 0 && isHole(minX, midY)) minX--;
+  while (maxX < w - 1 && isHole(maxX, midY)) maxX++;
+  while (minY > 0 && isHole(midX, minY)) minY--;
+  while (maxY < h - 1 && isHole(midX, maxY)) maxY++;
+  const hx = minX + 1, hy = minY + 1, hw = Math.max(10, maxX - minX - 1), hh = Math.max(10, maxY - minY - 1);
+  cx.clearRect(hx, hy, hw, hh);
+  return { x: hx, y: hy, w: hw, h: hh, cleanCanvas: c };
+}
+
+function applyScreenPriority() {
+  const prioId = document.getElementById('priorityScreenSelect').value;
+  if (prioId === 'free') { draw(); return; }
+  const secId = prioId === 'gbaScreen' ? 'gbcScreen' : 'gbaScreen';
+  const prio = elements.find(e => e.id === prioId);
+  const sec = elements.find(e => e.id === secId);
+  if (!prio || !sec) return;
+
+  // Mantém proporção exata da tela principal (GBA = 3:2, GBC = 10:9)
+  const prioRatio = prio.id === 'gbaScreen' ? 1.5 : (10 / 9);
+  prio.height = Math.round(prio.width / prioRatio);
+
+  // Calcula o maior tamanho possível para a tela secundária caber 100% dentro da principal
+  const secRatio = sec.id === 'gbaScreen' ? 1.5 : (10 / 9);
+  if (prio.width / prio.height > secRatio) {
+    // Principal é mais larga (ex: GBA 3:2) -> secundária (GBC 10:9) encaixa pela altura
+    sec.height = prio.height;
+    sec.width = Math.round(sec.height * secRatio);
+  } else {
+    // Principal é mais alta (ex: GBC 10:9) -> secundária (GBA 3:2) encaixa pela largura
+    sec.width = prio.width;
+    sec.height = Math.round(sec.width / secRatio);
+  }
+
+  // Centraliza a secundária exatamente dentro da principal
+  sec.x = Math.round(prio.x + (prio.width - sec.width) / 2);
+  sec.y = Math.round(prio.y + (prio.height - sec.height) / 2);
+
+  // Deixa a tela principal no topo para clicar e arrastar facilmente
+  const idxPrio = elements.indexOf(prio), idxSec = elements.indexOf(sec);
+  if (idxPrio < idxSec) {
+    elements.splice(idxPrio, 1, sec);
+    elements.splice(idxSec, 1, prio);
+    if (selectedIdx === idxPrio) selectedIdx = idxSec;
+    else if (selectedIdx === idxSec) selectedIdx = idxPrio;
+    populateDropdown();
+  }
+  draw();
+}
+
+function setScreenFrame(img, presetValue, forcedTargetId = null) {
+  const hole = detectTransparentHole(img);
+  const curPrio = document.getElementById('priorityScreenSelect').value;
+  const targetId = forcedTargetId || (curPrio === 'free' ? 'gbaScreen' : curPrio);
+  if (curPrio !== 'free') document.getElementById('priorityScreenSelect').value = targetId;
+  activeScreenFrame = { img, targetId, hole, presetValue };
+  applyScreenPriority();
+  selectElement(elements.findIndex(e => e.id === targetId));
+}
+
+function applyPresetFrame() {
+  const val = document.getElementById('framePresetSelect').value;
+  if (val === 'none') { activeScreenFrame = null; draw(); return; }
+  const targetId = val.includes('gbc') ? 'gbcScreen' : 'gbaScreen';
+  const src = (window.BUILTIN_FRAMES && window.BUILTIN_FRAMES[val]) ? window.BUILTIN_FRAMES[val] : val;
+  const img = new Image();
+  img.onload = () => setScreenFrame(img, val, targetId);
+  img.src = src;
+}
+
+function loadCustomFrame(e) {
+  const file = e.target.files.item(0); if (!file) return;
+  const img = new Image();
+  img.onload = () => { document.getElementById('framePresetSelect').value = 'none'; setScreenFrame(img, 'custom'); };
+  img.src = URL.createObjectURL(file); e.target.value = '';
+}
+
+function getFrameOuterRect() {
+  if (!activeScreenFrame) return null;
+  const scr = elements.find(e => e.id === activeScreenFrame.targetId);
+  if (!scr) return null;
+  const hole = activeScreenFrame.hole;
+  const sx = scr.width / hole.w, sy = scr.height / hole.h;
+  return { x: Math.round(scr.x - hole.x * sx), y: Math.round(scr.y - hole.y * sy), w: Math.round(hole.cleanCanvas.width * sx), h: Math.round(hole.cleanCanvas.height * sy) };
+}
 let bgTransform = { mode: "cover", x: 0, y: 0, w: 1080, h: 2400, scale: 1 };
 
 function applyBgFit() {
@@ -220,8 +370,8 @@ function updateBgTransform() {
 let loadedZip = null, loadedInfo = null, activeGuides = [], historyStack = [];
 
 let elements = [
-  { id: 'gbaScreen', label: 'Tela GBA', type: 'screen', x: 90, y: 250, width: 900, height: 600, color: '#00ff88' },
   { id: 'gbcScreen', label: 'Tela GBC', type: 'screen', x: 90, y: 150, width: 900, height: 810, color: '#00ccff' },
+  { id: 'gbaScreen', label: 'Tela GBA', type: 'screen', x: 90, y: 250, width: 900, height: 600, color: '#00ff88' },
   { id: 'dpad', label: 'D-Pad', type: 'dpad', x: 50, y: 1450, width: 400, height: 400, color: '#ff5555' },
   { id: 'A', label: 'Botão A', type: 'button', x: 800, y: 1500, width: 180, height: 180, color: '#ffaa00' },
   { id: 'B', label: 'Botão B', type: 'button', x: 610, y: 1590, width: 180, height: 180, color: '#ffaa00' },
@@ -233,7 +383,49 @@ let elements = [
   { id: 'Menu', label: 'Menu', type: 'button', x: 860, y: 2150, width: 120, height: 100, color: '#44aaff' }
 ];
 
-let selectedIdx = 0, isDragging = false, isResizing = false, dragOffsetX = 0, dragOffsetY = 0;
+let selectedIdx = 0, selectedSet = new Set(), isDragging = false, isResizing = false, dragOffsetX = 0, dragOffsetY = 0;
+
+function updateMultiPanel() {
+  const box = document.getElementById('multiBox');
+  if (!box) return;
+  box.style.display = selectedSet.size > 1 ? 'block' : 'none';
+  if (selectedSet.size > 1) document.getElementById('multiTitle').textContent = `Grupo (${selectedSet.size})`;
+}
+
+function getGroupElements() {
+  return Array.from(selectedSet).map(i => elements.at(i)).filter(Boolean).sort((a, b) => a.x - b.x);
+}
+
+function alignGroupY(mode) {
+  const g = getGroupElements(); if (g.length < 2) return; saveHistory();
+  if (mode === 'top') { const y = g.at(0).y; g.forEach(e => e.y = y); }
+  else { const cy = Math.round(g.at(0).y + g.at(0).height / 2); g.forEach(e => e.y = Math.round(cy - e.height / 2)); }
+  selectElement(selectedIdx, true);
+}
+
+function distributeGroupH() {
+  const g = getGroupElements(); if (g.length < 3) return alert('Use Shift+Clique em pelo menos 3 botões.'); saveHistory();
+  const f = g.at(0), l = g.at(-1), gap = ((l.x + l.width) - f.x - g.reduce((a, e) => a + e.width, 0)) / (g.length - 1);
+  let cx = f.x + f.width + gap;
+  for (let i = 1; i < g.length - 1; i++) { g.at(i).x = Math.round(cx); cx += g.at(i).width + gap; }
+  selectElement(selectedIdx, true);
+}
+
+function setFixedSpacingH() {
+  const g = getGroupElements(); if (g.length < 2) return;
+  const v = prompt('Espaço em pixels entre botões:', '40'); if (v === null || isNaN(Number(v))) return;
+  saveHistory(); const gap = Math.round(Number(v)); let cx = g.at(0).x + g.at(0).width + gap;
+  for (let i = 1; i < g.length; i++) { g.at(i).x = Math.max(0, Math.min(targetW - g.at(i).width, cx)); cx = g.at(i).x + g.at(i).width + gap; }
+  selectElement(selectedIdx, true);
+}
+
+function centerGroupOnScreen() {
+  const g = getGroupElements(); if (!g.length) return; saveHistory();
+  const minX = Math.min(...g.map(e => e.x)), maxX = Math.max(...g.map(e => e.x + e.width));
+  const dx = Math.round((targetW - (maxX - minX)) / 2) - minX;
+  g.forEach(e => e.x = Math.max(0, Math.min(targetW - e.width, e.x + dx)));
+  selectElement(selectedIdx, true);
+}
 
 function saveHistory() {
   historyStack.push(JSON.stringify(elements));
@@ -245,10 +437,94 @@ function undo() {
   elements = JSON.parse(historyStack.pop());
   if (selectedIdx >= elements.length) selectedIdx = Math.max(0, elements.length - 1);
   populateDropdown();
-  selectElement(selectedIdx);
+  if (elements.at(selectedIdx) && elements.at(selectedIdx).type === 'screen') applyScreenPriority();
+  selectElement(selectedIdx, selectedSet.size > 1);
 }
 
-function init() { populateDropdown(); changeResolution(true); selectElement(0); }
+function openStudioDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open('LinkboyStudioDB', 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore('state');
+    req.onsuccess = e => res(e.target.result);
+    req.onerror = e => rej(e.target.error);
+  });
+}
+
+function imgToDataURL(img) {
+  if (!img) return null;
+  if (img.src && img.src.startsWith('data:')) return img.src;
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth || img.width;
+  c.height = img.naturalHeight || img.height;
+  c.getContext('2d').drawImage(img, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+let saveTimer = null;
+function scheduleAutoSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      const db = await openStudioDB();
+      const serEls = elements.map(el => { const c = Object.assign({}, el); if (el.customImg) c.customImgData = imgToDataURL(el.customImg); delete c.customImg; return c; });
+      const payload = {
+        skinName: document.getElementById('skinName').value,
+        skinAuthor: document.getElementById('skinAuthor').value,
+        targetW, targetH,
+        bgFit: document.getElementById('bgFit').value,
+        bgTransform,
+        bgData: imgToDataURL(bgImage),
+        elements: serEls
+      };
+      db.transaction('state', 'readwrite').objectStore('state').put(payload, 'autosave');
+    } catch (e) {}
+  }, 400);
+}
+
+async function restoreAutoSave() {
+  try {
+    const db = await openStudioDB();
+    const p = await new Promise((res, rej) => {
+      const req = db.transaction('state', 'readonly').objectStore('state').get('autosave');
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+    if (!p) return false;
+    document.getElementById('skinName').value = p.skinName || 'Minha Skin';
+    document.getElementById('skinAuthor').value = p.skinAuthor || 'Criador';
+    targetW = p.targetW || 1080; targetH = p.targetH || 2400;
+    const resSel = document.getElementById('resolution'), resVal = `${targetW}x${targetH}`;
+    if (!Array.from(resSel.options).some(o => o.value === resVal)) { const o = document.createElement('option'); o.value = resVal; o.textContent = `${targetW} x ${targetH}`; resSel.appendChild(o); }
+    resSel.value = resVal;
+    if (p.bgFit) document.getElementById('bgFit').value = p.bgFit;
+    if (p.bgTransform) { bgTransform = p.bgTransform; document.getElementById('bgX').value = bgTransform.x; document.getElementById('bgY').value = bgTransform.y; document.getElementById('bgScale').value = Math.round(bgTransform.scale * 100); }
+    const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = src; });
+    if (p.bgData) bgImage = await loadImg(p.bgData);
+    elements = await Promise.all((p.elements || new Array()).map(async el => { if (el.customImgData) { el.customImg = await loadImg(el.customImgData); delete el.customImgData; } return el; }));
+    populateDropdown(); selectElement(0); fitZoom(); return true;
+  } catch (e) { return false; }
+}
+
+async function resetProject() {
+  if (!confirm('Apagar o rascunho atual e voltar ao padrão inicial?')) return;
+  clearTimeout(saveTimer);
+  const db = await openStudioDB();
+  await new Promise((res) => {
+    const tx = db.transaction('state', 'readwrite');
+    tx.objectStore('state').delete('autosave');
+    tx.oncomplete = () => res();
+    tx.onerror = () => res();
+  });
+  location.reload();
+}
+
+async function init() {
+  if (!(await restoreAutoSave())) {
+    populateDropdown();
+    changeResolution(true);
+    selectElement(elements.findIndex(e => e.id === 'gbaScreen'));
+  }
+}
 
 const AVAILABLE_CONTROLS = [
   { id: 'dpad', label: 'D-Pad', type: 'dpad', w: 360, h: 360, color: '#ff5555' },
@@ -308,8 +584,8 @@ function changeResolution(initial = false) {
     elements.forEach(el => {
       el.x = Math.round(el.x * scaleX);
       el.y = Math.round(el.y * scaleY);
-      if (el.id === 'gbaScreen' || el.id === 'gbcScreen') {
-        const ratio = el.id === 'gbaScreen' ? (3 / 2) : (10 / 9);
+      if (el.id === 'gbaScreen' || el.id === 'gbcScreen' || el.customImg) {
+        const ratio = el.customImg ? (el.customImg.width / el.customImg.height) : (el.id === 'gbaScreen' ? (3 / 2) : (10 / 9));
         el.width = Math.round(el.width * minScale);
         el.height = Math.round(el.width / ratio);
       } else {
@@ -421,8 +697,10 @@ async function loadSelectedZipLayout() {
   }
   populateDropdown(); selectElement(0); fitZoom();
 }
-function selectElement(idx) {
+function selectElement(idx, keepGroup = false) {
   selectedIdx = idx;
+  if (!keepGroup) { selectedSet.clear(); selectedSet.add(idx); }
+  updateMultiPanel();
   document.getElementById('elementSelector').value = idx;
   const el = elements[idx];
   if (!el) return;
@@ -456,13 +734,36 @@ function clearControlImage() {
   draw();
 }
 
+function loadControlImage(e) {
+  const f = e.target.files.item(0);
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    saveHistory();
+    const el = elements.at(selectedIdx);
+    el.customImg = img;
+    const r = img.width / img.height, cx = el.x + el.width / 2, cy = el.y + el.height / 2;
+    if (r >= 1) el.height = Math.round(el.width / r); else el.width = Math.round(el.height * r);
+    el.x = Math.max(0, Math.min(targetW - el.width, Math.round(cx - el.width / 2)));
+    el.y = Math.max(0, Math.min(targetH - el.height, Math.round(cy - el.height / 2)));
+    selectElement(selectedIdx);
+  };
+  img.src = URL.createObjectURL(f);
+  e.target.value = '';
+}
+function clearControlImage() {
+  if (!elements.at(selectedIdx)) return;
+  delete elements.at(selectedIdx).customImg;
+  draw();
+}
 function alignCenter(axis) {
   const el = elements[selectedIdx];
   if (!el) return;
   saveHistory();
   if (axis === 'H') el.x = Math.round((targetW - el.width) / 2);
   if (axis === 'V') el.y = Math.round((targetH - el.height) / 2);
-  selectElement(selectedIdx);
+  if (elements.at(selectedIdx) && elements.at(selectedIdx).type === 'screen') applyScreenPriority();
+  selectElement(selectedIdx, selectedSet.size > 1);
 }
 
 function syncScreens() {
@@ -477,7 +778,8 @@ function syncScreens() {
     gbc.x = Math.round(gba.x + (gba.width - gbc.width) / 2);
     gbc.y = Math.round(gba.y + (gba.height - gbc.height) / 2);
   }
-  selectElement(selectedIdx);
+  if (elements.at(selectedIdx) && elements.at(selectedIdx).type === 'screen') applyScreenPriority();
+  selectElement(selectedIdx, selectedSet.size > 1);
 }
 
 function deleteSelected() {
@@ -495,12 +797,12 @@ function updateFromInputs() {
   el.y = Math.round(Number(document.getElementById('propY').value));
   let newW = Math.max(10, Math.round(Number(document.getElementById('propW').value)));
   let newH = Math.max(10, Math.round(Number(document.getElementById('propH').value)));
-  if (el.id === 'gbaScreen' || el.id === 'gbcScreen') {
-    const ratio = el.id === 'gbaScreen' ? (3 / 2) : (10 / 9);
+  if (el.id === 'gbaScreen' || el.id === 'gbcScreen' || el.customImg) {
+    const ratio = el.customImg ? (el.customImg.width / el.customImg.height) : (el.id === 'gbaScreen' ? (3 / 2) : (10 / 9));
     if (newW !== el.width) { newH = Math.round(newW / ratio); document.getElementById('propH').value = newH; }
     else if (newH !== el.height) { newW = Math.round(newH * ratio); document.getElementById('propW').value = newW; }
   }
-  el.width = newW; el.height = newH; draw();
+  el.width = newW; el.height = newH; if (el.type === 'screen') applyScreenPriority(); draw();
 }
 
 function addSelectedMissingControl() {
@@ -554,15 +856,40 @@ function draw() {
 
   elements.forEach((el, idx) => {
     const sx = el.x * scale, sy = el.y * scale, sw = el.width * scale, sh = el.height * scale, isSel = idx === selectedIdx;
+    if (el.customImg) ctx.drawImage(el.customImg, sx, sy, sw, sh);
     if (el.customImg) {
       ctx.drawImage(el.customImg, sx, sy, sw, sh);
     }
-    ctx.fillStyle = el.color + (isSel ? '44' : '22'); ctx.fillRect(sx, sy, sw, sh);
-    ctx.lineWidth = isSel ? 2.5 : 1; ctx.strokeStyle = isSel ? '#ffffff' : el.color; ctx.strokeRect(sx, sy, sw, sh);
+    const inGrp = selectedSet.has(idx);
+    ctx.fillStyle = el.color + (isSel ? '44' : (inGrp ? '33' : '22')); ctx.fillRect(sx, sy, sw, sh);
+    ctx.lineWidth = (isSel || inGrp) ? 2.5 : 1; ctx.strokeStyle = isSel ? '#ffffff' : (inGrp ? '#00e5ff' : el.color); ctx.strokeRect(sx, sy, sw, sh);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText(el.label, sx + 6, sy + 16);
     if (isSel) { ctx.fillStyle = '#ffffff'; ctx.fillRect(sx + sw - 10, sy + sh - 10, 10, 10); }
   });
 
+  if (isDragging && elements.at(selectedIdx) && elements.at(selectedIdx).type !== 'screen') {
+    const cur = elements.at(selectedIdx); let lN = null, rN = null;
+    elements.forEach((o, idx) => {
+      if (idx === selectedIdx || o.type === 'screen') return;
+      if (Math.min(cur.y + cur.height, o.y + o.height) - Math.max(cur.y, o.y) > 0) {
+        if (o.x + o.width <= cur.x && (!lN || (cur.x - (o.x + o.width)) < (cur.x - (lN.x + lN.width)))) lN = o;
+        if (o.x >= cur.x + cur.width && (!rN || (o.x - (cur.x + cur.width)) < (rN.x - (cur.x + cur.width)))) rN = o;
+      }
+    });
+    const drawGap = (x1, x2, y, d) => {
+      ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 1.5; ctx.setLineDash(new Array(3, 3)); ctx.beginPath(); ctx.moveTo(x1 * scale, y * scale); ctx.lineTo(x2 * scale, y * scale); ctx.stroke(); ctx.setLineDash(new Array());
+      const mx = ((x1 + x2) / 2) * scale, my = y * scale; ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(mx - 20, my - 10, 40, 16);
+      ctx.fillStyle = '#00e5ff'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText(`${d}px`, mx, my + 2); ctx.textAlign = 'left';
+    };
+    const midY = Math.round(cur.y + cur.height / 2);
+    if (lN) drawGap(lN.x + lN.width, cur.x, midY, cur.x - (lN.x + lN.width));
+    if (rN) drawGap(cur.x + cur.width, rN.x, midY, rN.x - (cur.x + cur.width));
+  }
+  if (activeScreenFrame && activeScreenFrame.hole) {
+    const fRect = getFrameOuterRect();
+    if (fRect) ctx.drawImage(activeScreenFrame.hole.cleanCanvas, fRect.x * scale, fRect.y * scale, fRect.w * scale, fRect.h * scale);
+  }
+  scheduleAutoSave();
   activeGuides.forEach(g => {
     ctx.strokeStyle = '#ff00ff'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath();
     if (g.axis === 'x') { ctx.moveTo(g.val * scale, 0); ctx.lineTo(g.val * scale, canvas.height); }
@@ -681,14 +1008,15 @@ function handlePointerDown(e) {
   }
 
   for (let i = elements.length - 1; i >= 0; i--) {
-    const el = elements[i];
+    const el = elements.at(i);
     if (mx >= el.x && mx <= el.x + el.width && my >= el.y && my <= el.y + el.height) {
+      if (e.shiftKey && el.type !== 'screen') {
+        if (selectedSet.has(i) && selectedSet.size > 1) selectedSet.delete(i); else selectedSet.add(i);
+        selectElement(i, true); return;
+      }
       saveHistory();
-      selectElement(i);
-      isDragging = true;
-      dragOffsetX = Math.round(mx - el.x);
-      dragOffsetY = Math.round(my - el.y);
-      return;
+      selectElement(i, selectedSet.has(i) && selectedSet.size > 1);
+      isDragging = true; dragOffsetX = Math.round(mx - el.x); dragOffsetY = Math.round(my - el.y); return;
     }
   }
 }
@@ -711,20 +1039,26 @@ function handlePointerMove(e) {
   const rmx = Math.round(mx), rmy = Math.round(my);
   const el = elements[selectedIdx];
   if (isDragging) {
+    const ox = el.x, oy = el.y;
     el.x = Math.max(0, Math.min(targetW - el.width, rmx - dragOffsetX));
     el.y = Math.max(0, Math.min(targetH - el.height, rmy - dragOffsetY));
     if (!e.altKey) applySnap(el);
+    const dx = el.x - ox, dy = el.y - oy;
+    if (selectedSet.size > 1) {
+      selectedSet.forEach(i => { if (i !== selectedIdx && elements.at(i)) { elements.at(i).x = Math.max(0, Math.min(targetW - elements.at(i).width, elements.at(i).x + dx)); elements.at(i).y = Math.max(0, Math.min(targetH - elements.at(i).height, elements.at(i).y + dy)); } });
+    }
   } else if (isResizing) {
     let newW = Math.max(20, Math.min(targetW - el.x, rmx - el.x));
     let newH = Math.max(20, Math.min(targetH - el.y, rmy - el.y));
-    if (el.id === 'gbaScreen' || el.id === 'gbcScreen') {
-      const ratio = el.id === 'gbaScreen' ? (3 / 2) : (10 / 9);
+    if (el.id === 'gbaScreen' || el.id === 'gbcScreen' || el.customImg) {
+      const ratio = el.customImg ? (el.customImg.width / el.customImg.height) : (el.id === 'gbaScreen' ? (3 / 2) : (10 / 9));
       newH = Math.round(newW / ratio);
       if (el.y + newH > targetH) { newH = targetH - el.y; newW = Math.round(newH * ratio); }
     }
     el.width = newW; el.height = newH;
   }
-  selectElement(selectedIdx);
+  if (elements.at(selectedIdx) && elements.at(selectedIdx).type === 'screen') applyScreenPriority();
+  selectElement(selectedIdx, selectedSet.size > 1);
 }
 
 function handlePointerUp() {
@@ -736,6 +1070,16 @@ function handlePointerUp() {
   draw();
 }
 
+canvas.addEventListener('dblclick', e => {
+  const { mx, my } = getCanvasCoords(e);
+  const el = elements.at(selectedIdx);
+  if (el && el.type === 'screen') {
+    saveHistory();
+    document.getElementById('priorityScreenSelect').value = el.id;
+    applyScreenPriority();
+    selectElement(elements.indexOf(el));
+  }
+});
 canvas.addEventListener('mousedown', handlePointerDown);
 window.addEventListener('mousemove', handlePointerMove);
 window.addEventListener('mouseup', handlePointerUp);
@@ -769,7 +1113,8 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown') el.y = Math.min(targetH - el.height, el.y + step);
   if (e.key === 'ArrowLeft') el.x = Math.max(0, el.x - step);
   if (e.key === 'ArrowRight') el.x = Math.min(targetW - el.width, el.x + step);
-  selectElement(selectedIdx);
+  if (elements.at(selectedIdx) && elements.at(selectedIdx).type === 'screen') applyScreenPriority();
+  selectElement(selectedIdx, selectedSet.size > 1);
 });
 
 document.getElementById('workspace').addEventListener('wheel', (e) => {
@@ -805,8 +1150,23 @@ async function exportZip() {
 
   const offCanvas = document.createElement('canvas'); offCanvas.width = targetW; offCanvas.height = targetH;
   const offCtx = offCanvas.getContext('2d');
-  offCtx.fillStyle = '#000000'; offCtx.fillRect(0, 0, targetW, targetH);
+  offCtx.clearRect(0, 0, targetW, targetH);
   if (bgImage) offCtx.drawImage(bgImage, bgTransform.x, bgTransform.y, bgTransform.w, bgTransform.h);
+  else { offCtx.fillStyle = '#000000'; offCtx.fillRect(0, 0, targetW, targetH); }
+
+  const cut = document.getElementById('screenCutoutMode').value;
+  if (cut === 'gba') offCtx.clearRect(Math.round(gba.x), Math.round(gba.y), Math.round(gba.width), Math.round(gba.height));
+  else if (cut === 'gbc') offCtx.clearRect(Math.round(gbc.x), Math.round(gbc.y), Math.round(gbc.width), Math.round(gbc.height));
+  else if (cut === 'union') {
+    const ux = Math.min(Math.round(gba.x), Math.round(gbc.x)), uy = Math.min(Math.round(gba.y), Math.round(gbc.y));
+    const uw = Math.max(Math.round(gba.x + gba.width), Math.round(gbc.x + gbc.width)) - ux, uh = Math.max(Math.round(gba.y + gba.height), Math.round(gbc.y + gbc.height)) - uy;
+    offCtx.clearRect(ux, uy, uw, uh);
+  }
+  if (activeScreenFrame && activeScreenFrame.hole) {
+    const fRect = getFrameOuterRect();
+    if (fRect) offCtx.drawImage(activeScreenFrame.hole.cleanCanvas, fRect.x, fRect.y, fRect.w, fRect.h);
+  }
+  elements.forEach(el => { if (el.customImg && el.type !== 'screen') offCtx.drawImage(el.customImg, Math.round(el.x), Math.round(el.y), Math.round(el.width), Math.round(el.height)); });
   elements.forEach(el => {
     if (el.customImg && el.type !== 'screen') {
       offCtx.drawImage(el.customImg, Math.round(el.x), Math.round(el.y), Math.round(el.width), Math.round(el.height));
