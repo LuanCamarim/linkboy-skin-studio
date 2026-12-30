@@ -249,7 +249,11 @@ function detectTransparentHole(img) {
   while (maxX < w - 1 && isHole(maxX, midY)) maxX++;
   while (minY > 0 && isHole(midX, minY)) minY--;
   while (maxY < h - 1 && isHole(midX, maxY)) maxY++;
-  const hx = minX + 1, hy = minY + 1, hw = Math.max(10, maxX - minX - 1), hh = Math.max(10, maxY - minY - 1);
+  const bleed = 2;
+  const hx = Math.max(0, minX + 1 - bleed);
+  const hy = Math.max(0, minY + 1 - bleed);
+  const hw = Math.min(w - hx, Math.max(10, maxX - minX - 1 + bleed * 2));
+  const hh = Math.min(h - hy, Math.max(10, maxY - minY - 1 + bleed * 2));
   cx.clearRect(hx, hy, hw, hh);
   return { x: hx, y: hy, w: hw, h: hh, cleanCanvas: c };
 }
@@ -434,12 +438,23 @@ function saveHistory() {
 }
 
 function undo() {
-  if (!historyStack.length) return;
-  elements = JSON.parse(historyStack.pop());
-  if (selectedIdx >= elements.length) selectedIdx = Math.max(0, elements.length - 1);
-  populateDropdown();
-  if (elements.at(selectedIdx) && elements.at(selectedIdx).type === 'screen') applyScreenPriority();
-  selectElement(selectedIdx, selectedSet.size > 1);
+  if (!historyStack || historyStack.length === 0) return;
+  try {
+    const raw = historyStack.pop();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return;
+    const imgs = {};
+    elements.forEach(e => { if (e.customImg) imgs[e.id] = e.customImg; });
+    elements = parsed.map(e => {
+      if (imgs[e.id]) e.customImg = imgs[e.id];
+      return e;
+    });
+    if (selectedIdx >= elements.length) selectedIdx = Math.max(0, elements.length - 1);
+    populateDropdown();
+    selectElement(selectedIdx);
+  } catch (err) {
+    console.warn("Erro ao desfazer:", err);
+  }
 }
 
 function openStudioDB() {
@@ -1156,11 +1171,12 @@ async function exportZip() {
   else { offCtx.fillStyle = '#000000'; offCtx.fillRect(0, 0, targetW, targetH); }
 
   const cut = document.getElementById('screenCutoutMode').value;
-  if (cut === 'gba') offCtx.clearRect(Math.round(gba.x), Math.round(gba.y), Math.round(gba.width), Math.round(gba.height));
-  else if (cut === 'gbc') offCtx.clearRect(Math.round(gbc.x), Math.round(gbc.y), Math.round(gbc.width), Math.round(gbc.height));
+  const pad = 2;
+  if (cut === 'gba') offCtx.clearRect(Math.round(gba.x) - pad, Math.round(gba.y) - pad, Math.round(gba.width) + pad * 2, Math.round(gba.height) + pad * 2);
+  else if (cut === 'gbc') offCtx.clearRect(Math.round(gbc.x) - pad, Math.round(gbc.y) - pad, Math.round(gbc.width) + pad * 2, Math.round(gbc.height) + pad * 2);
   else if (cut === 'union') {
-    const ux = Math.min(Math.round(gba.x), Math.round(gbc.x)), uy = Math.min(Math.round(gba.y), Math.round(gbc.y));
-    const uw = Math.max(Math.round(gba.x + gba.width), Math.round(gbc.x + gbc.width)) - ux, uh = Math.max(Math.round(gba.y + gba.height), Math.round(gbc.y + gbc.height)) - uy;
+    const ux = Math.min(Math.round(gba.x), Math.round(gbc.x)) - pad, uy = Math.min(Math.round(gba.y), Math.round(gbc.y)) - pad;
+    const uw = Math.max(Math.round(gba.x + gba.width), Math.round(gbc.x + gbc.width)) - ux + pad, uh = Math.max(Math.round(gba.y + gba.height), Math.round(gbc.y + gbc.height)) - uy + pad;
     offCtx.clearRect(ux, uy, uw, uh);
   }
   if (activeScreenFrame && activeScreenFrame.hole) {
@@ -1178,7 +1194,12 @@ async function exportZip() {
   zip.file(`background-${targetW}x${targetH}.png`, bgBlob);
 
   const content = await zip.generateAsync({ type: 'blob', compression: 'STORE', platform: 'UNIX' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(content); a.download = `${safeId}_${targetW}x${targetH}.lbskin`; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(content); const resText = document.getElementById('resolution').selectedOptions.item(0).textContent;
+  const ratioMatch = resText.match(/(\d+:\d+)/);
+  const ratioTag = ratioMatch ? ratioMatch.at(1).replace(':', '_') : `${targetW}x${targetH}`;
+  const isEn = (localStorage.getItem('lbs_lang') || 'pt') === 'en';
+  const orientTag = targetW > targetH ? (isEn ? 'landscape' : 'paisagem') : (isEn ? 'portrait' : 'retrato');
+  a.download = `${safeId}_${ratioTag}_${orientTag}.lbskin`; a.click();
 }
 
 init();
