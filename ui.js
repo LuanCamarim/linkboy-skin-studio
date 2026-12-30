@@ -557,3 +557,45 @@
     initTourUI();
   }
 })();
+
+// --- PWA INSTALL ---
+(function() {
+  if (!document.querySelector('link[rel="manifest"]')) {
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = 'manifest.json';
+    document.head.appendChild(link);
+  }
+  if (!document.querySelector('meta[name="theme-color"]')) {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = '#1e1e1e';
+    document.head.appendChild(meta);
+  }
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const left = document.getElementById('leftSidebar');
+    if (left && !document.getElementById('btnInstallPWA')) {
+      const btn = document.createElement('button');
+      btn.id = 'btnInstallPWA';
+      btn.type = 'button';
+      btn.style.cssText = 'background:#2e7d32; color:#fff; margin-top:4px;';
+      btn.textContent = (localStorage.getItem('lbs_lang') === 'en') ? '📲 Install App' : '📲 Instalar App';
+      btn.onclick = async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') btn.remove();
+        deferredPrompt = null;
+      };
+      left.insertBefore(btn, left.children[2] || null);
+    }
+  });
+})();
