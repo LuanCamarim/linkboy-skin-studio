@@ -210,6 +210,7 @@
     currentLang = currentLang === 'pt' ? 'en' : 'pt';
     localStorage.setItem('lbs_lang', currentLang);
     applyLang();
+    initResponsiveDrawers();
   };
 
   window.addEventListener('DOMContentLoaded', () => {
@@ -232,4 +233,116 @@
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   });
+})();
+
+
+// --- DRAWERS RETRATEIS STANDALONE ---
+(function() {
+  const style = document.createElement('style');
+  style.textContent = `
+    .sidebar { transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease; z-index: 40; }
+    .drawer-toggle-btn {
+      position: fixed; top: 12px; z-index: 9999;
+      width: 34px !important; height: 34px !important; padding: 0 !important;
+      background: #1e1e1e !important; color: #4da6ff !important;
+      border: 1px solid #444 !important; font-size: 0.95rem !important;
+      display: flex !important; align-items: center; justify-content: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.65); cursor: pointer;
+    }
+    #toggleLeftBtn { border-left: none !important; border-radius: 0 8px 8px 0 !important; transition: left 0.25s ease; }
+    #toggleRightBtn { border-right: none !important; border-radius: 8px 0 0 8px !important; transition: right 0.25s ease; }
+
+    body.left-collapsed #leftSidebar { width: 0 !important; padding: 0 !important; overflow: hidden !important; border: none !important; }
+    body.right-collapsed #rightSidebar { width: 0 !important; padding: 0 !important; overflow: hidden !important; border: none !important; }
+
+    body.light-theme .drawer-toggle-btn { background: #ffffff !important; color: #0066cc !important; border-color: #cbd5e1 !important; }
+
+    @media (max-width: 1024px) {
+      body { flex-direction: row !important; height: 100vh !important; overflow: hidden !important; }
+      .sidebar {
+        position: fixed !important; top: 0; bottom: 0; width: 300px !important; max-width: 82vw;
+        box-shadow: 0 0 25px rgba(0,0,0,0.85); z-index: 9990;
+      }
+      #leftSidebar { left: 0; transform: translateX(0); }
+      #rightSidebar { right: 0; transform: translateX(0); }
+
+      body.left-collapsed #leftSidebar { transform: translateX(-105%); width: 300px !important; padding: 14px !important; }
+      body.right-collapsed #rightSidebar { transform: translateX(105%); width: 300px !important; padding: 14px !important; }
+      #workspace { width: 100vw !important; height: 100vh !important; padding: 48px 10px 10px 10px !important; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  function setupDrawers() {
+    const left = document.getElementById('leftSidebar');
+    const right = document.getElementById('rightSidebar');
+    if (!left && !right) return;
+
+    const isMobile = () => window.innerWidth <= 1024;
+    if (isMobile()) {
+      if (left) document.body.classList.add('left-collapsed');
+      if (right) document.body.classList.add('right-collapsed');
+    }
+
+    const syncPositions = () => {
+      const bL = document.getElementById('toggleLeftBtn');
+      const bR = document.getElementById('toggleRightBtn');
+      const lClosed = document.body.classList.contains('left-collapsed');
+      const rClosed = document.body.classList.contains('right-collapsed');
+
+      if (bL && left) {
+        bL.textContent = lClosed ? '▶' : '◀';
+        bL.style.left = lClosed ? '0px' : (left.offsetWidth + 'px');
+      }
+      if (bR && right) {
+        bR.textContent = rClosed ? '◀' : '▶';
+        bR.style.right = rClosed ? '0px' : (right.offsetWidth + 'px');
+      }
+    };
+
+    const updateAll = () => {
+      syncPositions();
+      setTimeout(syncPositions, 260);
+      if (typeof window.fitZoom === 'function') setTimeout(window.fitZoom, 270);
+    };
+
+    if (left && !document.getElementById('toggleLeftBtn')) {
+      const btnL = document.createElement('button');
+      btnL.id = 'toggleLeftBtn';
+      btnL.type = 'button';
+      btnL.className = 'drawer-toggle-btn';
+      btnL.title = 'Painel Esquerdo';
+      btnL.onclick = () => {
+        const opening = document.body.classList.contains('left-collapsed');
+        document.body.classList.toggle('left-collapsed');
+        if (opening && isMobile() && right) document.body.classList.add('right-collapsed');
+        updateAll();
+      };
+      document.body.appendChild(btnL);
+    }
+
+    if (right && !document.getElementById('toggleRightBtn')) {
+      const btnR = document.createElement('button');
+      btnR.id = 'toggleRightBtn';
+      btnR.type = 'button';
+      btnR.className = 'drawer-toggle-btn';
+      btnR.title = 'Painel Direito';
+      btnR.onclick = () => {
+        const opening = document.body.classList.contains('right-collapsed');
+        document.body.classList.toggle('right-collapsed');
+        if (opening && isMobile() && left) document.body.classList.add('left-collapsed');
+        updateAll();
+      };
+      document.body.appendChild(btnR);
+    }
+
+    window.addEventListener('resize', syncPositions);
+    updateAll();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupDrawers);
+  } else {
+    setupDrawers();
+  }
 })();
