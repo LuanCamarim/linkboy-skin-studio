@@ -346,3 +346,214 @@
     setupDrawers();
   }
 })();
+
+// --- TUTORIAL INTERATIVO ---
+(function() {
+  const style = document.createElement('style');
+  style.textContent = `
+    #lbsTourBackdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 99990;
+      display: none; transition: opacity 0.25s;
+    }
+    .lbs-tour-highlight {
+      position: relative !important; z-index: 99995 !important;
+      box-shadow: 0 0 0 4px #4da6ff, 0 0 25px rgba(77, 166, 255, 0.85) !important;
+      border-radius: 8px;
+    }
+    #lbsTourCard {
+      position: fixed; z-index: 99999; width: 320px; max-width: 90vw;
+      background: #1e242b; color: #f0f6fc; border: 1px solid #4da6ff;
+      border-radius: 10px; padding: 16px; box-shadow: 0 12px 35px rgba(0,0,0,0.85);
+      font-family: system-ui, sans-serif; display: none;
+    }
+    body.light-theme #lbsTourCard { background: #ffffff; color: #1e293b; border-color: #0066cc; }
+    #lbsTourTitle { margin: 0 0 6px 0; font-size: 1rem; color: #4da6ff; font-weight: bold; }
+    body.light-theme #lbsTourTitle { color: #0066cc; }
+    #lbsTourText { margin: 0 0 14px 0; font-size: 0.86rem; line-height: 1.45; }
+    .lbs-tour-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .lbs-tour-step { font-size: 0.78rem; color: #8b949e; font-weight: bold; }
+    .lbs-tour-btns { display: flex; gap: 6px; }
+    .lbs-tour-btns button { width: auto !important; padding: 6px 12px !important; font-size: 0.8rem !important; border-radius: 6px; cursor: pointer; }
+    #lbsHelpFloatingBtn {
+      position: fixed; bottom: 14px; right: 14px; z-index: 9990;
+      width: auto !important; padding: 7px 12px !important; border-radius: 20px !important;
+      background: #1e1e1e !important; color: #4da6ff !important; border: 1px solid #444 !important;
+      font-size: 0.8rem !important; box-shadow: 0 3px 12px rgba(0,0,0,0.6); cursor: pointer;
+    }
+    body.light-theme #lbsHelpFloatingBtn { background: #ffffff !important; color: #0066cc !important; border-color: #cbd5e1 !important; }
+  `;
+  document.head.appendChild(style);
+
+  const getPageKey = () => {
+    const p = location.pathname.toLowerCase();
+    if (p.includes('mesclador')) return 'mesclador';
+    if (p.includes('galeria')) return 'galeria';
+    return 'editor';
+  };
+
+  const STEPS = {
+    editor: [
+      {
+        sel: '#resolution', side: 'left',
+        pt: ['1. Resolução & Orientação', 'Escolha a proporção da tela do seu celular (Retrato ou Paisagem).'],
+        en: ['1. Resolution & Orientation', 'Choose your phone screen aspect ratio (Portrait or Landscape).']
+      },
+      {
+        sel: '#frameBox', side: 'left',
+        pt: ['2. Telas & Molduras', 'Defina qual tela é principal (GBA ou GBC) e aplique uma moldura pronta ou PNG próprio.'],
+        en: ['2. Screens & Frames', 'Set the main screen (GBA or GBC) and apply a built-in bezel or custom PNG.']
+      },
+      {
+        sel: '#bgInput', side: 'left',
+        pt: ['3. Fundo & Recorte', 'Carregue a imagem de fundo. A área da tela é recortada com transparência automaticamente na exportação.'],
+        en: ['3. Background & Cutout', 'Upload your background image. The screen area is automatically cut out transparently on export.']
+      },
+      {
+        sel: '#workspace', side: 'none',
+        pt: ['4. Área de Edição', 'Arraste botões, use Setas para 1px, ou segure Shift+Clique em vários botões para alinhar espaçamento.'],
+        en: ['4. Canvas Workspace', 'Drag buttons, use Arrow keys for 1px nudges, or Shift+Click multiple buttons to align spacing.']
+      },
+      {
+        sel: '#inspector', side: 'right',
+        pt: ['5. Ajustes & Arte do Botão', 'Ajuste coordenadas exatas ou carregue um PNG transparente individual para cada botão, depois clique em Exportar.'],
+        en: ['5. Inspector & Button Art', 'Fine-tune coordinates or load individual transparent PNGs per button, then click Export.']
+      }
+    ],
+    mesclador: [
+      {
+        sel: '#leftSidebar', side: 'left',
+        pt: ['1. Adicionar Layouts', 'Carregue 2 ou mais arquivos .lbskin (ex: Retrato + Paisagem) para unir em um único pacote universal.'],
+        en: ['1. Add Layouts', 'Load 2 or more .lbskin files (e.g., Portrait + Landscape) to merge into one universal package.']
+      },
+      {
+        sel: '#workspace', side: 'none',
+        pt: ['2. Cobertura & Prévia', 'Confira quais proporções já estão cobertas e baixe a imagem 16:9 de referência para a Galeria.'],
+        en: ['2. Coverage & Preview', 'Check which aspect ratios are covered and download the 16:9 reference sheet for the Gallery.']
+      }
+    ],
+    galeria: [
+      {
+        sel: '#leftSidebar', side: 'left',
+        pt: ['1. Buscar & Enviar Skins', 'Filtre skins por nome ou autor e veja como enviar suas próprias criações para a comunidade.'],
+        en: ['1. Search & Submit Skins', 'Filter skins by name or author and learn how to submit your creations to the community.']
+      },
+      {
+        sel: '#workspace', side: 'none',
+        pt: ['2. Visualizar & Baixar', 'Clique na capa de qualquer skin para ampliar em tela cheia e baixe o pacote .lbskin pronto para usar.'],
+        en: ['2. Preview & Download', 'Click any skin cover to zoom in full screen and download the ready-to-use .lbskin package.']
+      }
+    ]
+  };
+
+  let curIdx = 0;
+  let activeEl = null;
+
+  function clearHighlight() {
+    if (activeEl) {
+      activeEl.classList.remove('lbs-tour-highlight');
+      activeEl = null;
+    }
+  }
+
+  function closeTour() {
+    clearHighlight();
+    document.getElementById('lbsTourBackdrop').style.display = 'none';
+    document.getElementById('lbsTourCard').style.display = 'none';
+    localStorage.setItem('lbs_tour_done_' + getPageKey(), '1');
+  }
+
+  function showStep(idx) {
+    const list = STEPS[getPageKey()];
+    if (idx < 0 || idx >= list.length) return closeTour();
+    curIdx = idx;
+    const step = list[idx];
+    const isEn = (localStorage.getItem('lbs_lang') || 'pt') === 'en';
+    const [title, text] = isEn ? step.en : step.pt;
+
+    // Abre a barra lateral correspondente caso esteja recolhida
+    if (step.side === 'left' && document.body.classList.contains('left-collapsed')) {
+      document.getElementById('toggleLeftBtn')?.click();
+    } else if (step.side === 'right' && document.body.classList.contains('right-collapsed')) {
+      document.getElementById('toggleRightBtn')?.click();
+    }
+
+    clearHighlight();
+    const target = document.querySelector(step.sel);
+    const card = document.getElementById('lbsTourCard');
+    document.getElementById('lbsTourBackdrop').style.display = 'block';
+    card.style.display = 'block';
+
+    document.getElementById('lbsTourTitle').textContent = title;
+    document.getElementById('lbsTourText').textContent = text;
+    document.getElementById('lbsTourStep').textContent = `${idx + 1} / ${list.length}`;
+    document.getElementById('lbsTourPrev').style.display = idx === 0 ? 'none' : 'inline-block';
+    document.getElementById('lbsTourPrev').textContent = isEn ? 'Back' : 'Anterior';
+    document.getElementById('lbsTourNext').textContent = idx === list.length - 1 ? (isEn ? 'Finish' : 'Concluir') : (isEn ? 'Next' : 'Próximo');
+    document.getElementById('lbsTourSkip').textContent = isEn ? 'Skip' : 'Pular';
+
+    if (target) {
+      activeEl = target;
+      target.classList.add('lbs-tour-highlight');
+      target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const rect = target.getBoundingClientRect();
+      let top = Math.min(window.innerHeight - 210, Math.max(16, rect.top + 12));
+      let left = rect.right + 16;
+      if (left + 330 > window.innerWidth) left = Math.max(16, rect.left - 336);
+      if (step.sel === '#workspace' || window.innerWidth <= 768) {
+        left = Math.max(16, Math.round((window.innerWidth - 320) / 2));
+        top = Math.max(56, Math.round(window.innerHeight * 0.25));
+      }
+      card.style.top = top + 'px';
+      card.style.left = left + 'px';
+    }
+  }
+
+  function startTour() {
+    showStep(0);
+  }
+
+  function initTourUI() {
+    const bd = document.createElement('div');
+    bd.id = 'lbsTourBackdrop';
+    bd.onclick = closeTour;
+
+    const card = document.createElement('div');
+    card.id = 'lbsTourCard';
+    card.innerHTML = `
+      <h4 id="lbsTourTitle"></h4>
+      <p id="lbsTourText"></p>
+      <div class="lbs-tour-footer">
+        <span class="lbs-tour-step" id="lbsTourStep"></span>
+        <div class="lbs-tour-btns">
+          <button type="button" class="secondary" id="lbsTourSkip">Pular</button>
+          <button type="button" class="secondary" id="lbsTourPrev">Anterior</button>
+          <button type="button" id="lbsTourNext">Próximo</button>
+        </div>
+      </div>
+    `;
+
+    const helpBtn = document.createElement('button');
+    helpBtn.id = 'lbsHelpFloatingBtn';
+    helpBtn.type = 'button';
+    helpBtn.textContent = '❓ Tutorial';
+    helpBtn.onclick = startTour;
+
+    document.body.appendChild(bd);
+    document.body.appendChild(card);
+    document.body.appendChild(helpBtn);
+
+    document.getElementById('lbsTourSkip').onclick = closeTour;
+    document.getElementById('lbsTourPrev').onclick = () => showStep(curIdx - 1);
+    document.getElementById('lbsTourNext').onclick = () => showStep(curIdx + 1);
+
+    if (!localStorage.getItem('lbs_tour_done_' + getPageKey())) {
+      setTimeout(startTour, 600);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTourUI);
+  } else {
+    initTourUI();
+  }
+})();
