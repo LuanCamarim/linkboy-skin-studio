@@ -64,6 +64,14 @@
     "imgUrl": "skins/sky/sky_referencia_16x9.png"
   },
   {
+    "folder": "van_gogh_style",
+    "name": "Van gogh style",
+    "author": "camarim",
+    "skinUrl": "skins/van_gogh_style/van_gogh_style_pacote_completo.lbskin",
+    "filename": "van_gogh_style_pacote_completo.lbskin",
+    "imgUrl": "skins/van_gogh_style/van_gogh_style_referencia_16x9.png"
+  },
+  {
     "folder": "venom",
     "name": "Spider - Venon",
     "author": "camarim",
